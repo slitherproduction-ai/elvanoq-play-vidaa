@@ -1,12 +1,17 @@
 /* Plataforma VIDAA (Hisense, Toshiba e outras marcas com VIDAA / Home OS).
  *
- * No VIDAA o app é uma página HTML5 hospedada: a loja abre o endereço em
- * tela cheia no navegador do sistema. Por isso:
+ * Duas formas de abrir, com o mesmo app:
+ *  - pelo Media Station X (app da loja VIDAA): o MSX carrega
+ *    vidaa.elvanoqplay.app/msx/start.json e abre esta página em tela cheia
+ *    com a ação link: (igual à LG MSX e à Samsung MSX);
+ *  - direto pelo endereço (loja VIDAA ou navegador da TV).
+ * Em ambos a página roda num navegador, então:
  *  - Portal e listas passam pelo relay do mesmo domínio (Worker), porque o
  *    Portal só aceita origens próprias e servidores Xtream não enviam CORS;
  *  - o vídeo continua indo direto ao servidor da lista (sem relay);
  *  - a identidade usa o ID do aparelho exposto pelo VIDAA (Hisense_*) quando
- *    existe; senão, uma identidade aleatória guardada no localStorage.
+ *    existe; senão (ex.: dentro do MSX), uma identidade aleatória guardada no
+ *    localStorage deste domínio. Código VD-XXXXXXXXXXXX, platform = vidaa.
  */
 (function (EP) {
   'use strict';
@@ -20,12 +25,12 @@
     // Servido pelo Worker: rotas relativas no mesmo domínio.
     portalUrl: sameOrigin ? '/api/portal' : 'https://xrrgjssvdqvtrqhxpask.supabase.co/functions/v1/portal-control',
     proxyUrl: sameOrigin ? '/api/fetch' : '',
-    // 'auto': tenta direto e, se o navegador bloquear (CORS/conteúdo misto), usa o relay.
+    // 'auto': tenta direto e, se o navegador bloquear (CORS), usa o relay.
     proxyMode: 'auto'
   };
 
   /* Funções globais que o navegador do VIDAA expõe às web apps. O nome varia
-   * entre versões do sistema; fora da TV nenhuma existe. */
+   * entre versões do sistema; fora da TV (e às vezes dentro do MSX) nenhuma existe. */
   function call(names) {
     for (var i = 0; i < names.length; i++) {
       try {
@@ -50,13 +55,15 @@
     return !!EP.vidaaDeviceId() || /VIDAA|Hisense|HiBrowser/i.test(navigator.userAgent || '');
   };
 
-  /* No VIDAA as teclas coloridas e de mídia chegam direto como keydown
-   * (códigos HbbTV/W3C); não há registro de teclas como no Tizen. */
+  /* No VIDAA as teclas coloridas, de mídia e numéricas chegam direto como
+   * keydown (códigos HbbTV/W3C). Mantido como no-op para as views chamarem igual. */
   EP.registerTvKeys = function () {};
 
-  /* Voltar na tela raiz fecha o app e volta à Home da TV. */
+  /* Voltar na tela raiz: fecha o app no VIDAA; dentro do MSX, volta ao MSX
+   * (histórico da página); por último, window.close(). */
   EP.exitApp = function () {
     try { if (typeof window.Hisense_closeApp === 'function') { window.Hisense_closeApp(); return; } } catch (_) {}
+    try { if (window.history.length > 1) { window.history.go(1 - window.history.length); return; } } catch (_) {}
     try { window.close(); } catch (_) {}
   };
 

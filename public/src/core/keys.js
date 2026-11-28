@@ -2,7 +2,7 @@
  * Roku, assim as views usam exatamente a mesma lógica de onKeyEvent.
  *
  * O VIDAA usa os keyCodes HbbTV/W3C: Voltar = 8, cores 403–406, mídia
- * 19/412/413/415/417. Os códigos LG/Tizen continuam aceitos (inofensivos).
+ * 19/412/413/415/417. Os códigos LG/Tizen ficam no mapa (não conflitam).
  * Roku "*" (options) → botão AZUL (também VERMELHO e INFO).
  */
 (function (EP) {

@@ -10,7 +10,8 @@
 (function (EP) {
   'use strict';
   var S = EP.Stage, LS = EP.LocalState, P = EP.Parental;
-  var ACTION_X = [64, 324, 604, 914], ACTION_W = [240, 260, 290, 180];
+  // 1.2.9: favoritar é um botão quadrado só com o coração (igual ao Android e ao design aprovado).
+  var ACTION_X = [64, 324, 408, 718], ACTION_W = [240, 64, 290, 180];
   var CARD_W = 240, CARD_H = 135, CARD_GAP = 18, CARDS = 7, REC_W = 150, REC_H = 225, REC_GAP = 22;
 
   function DetailView(parent) {
@@ -34,12 +35,13 @@
     this.overview = S.label(root, { x: 64, y: 350, w: 1150, h: 160, size: 24, lineHeight: 36, lines: 4, color: '0xD6DEEBFF' });
 
     this.buttons = [];
-    var labels = ['Assistir', '+ Minha Lista', 'Assistir mais tarde', 'Trailer'];
+    var labels = ['Assistir', '', 'Assistir mais tarde', 'Trailer'];
     for (var i = 0; i < 4; i++) {
       var b = S.button(root, { x: ACTION_X[i], y: 540, w: ACTION_W[i], h: 64, variant: i === 0 ? 'primary' : '', label: labels[i], visible: i < 3 });
       (function (index) { b.addEventListener('click', function () { self.zone = 'actions'; self.action = index; self.updateFocus(); self.runAction(); }); }(i));
       this.buttons.push(b);
     }
+    this.buttons[1].className += ' btn-icon fav-button';
     this.status = S.label(root, { x: 64, y: 628, w: 1150, h: 36, size: 20, color: '0x00D7FFFF' });
 
     // Filmes: "Mais como este"
@@ -81,12 +83,30 @@
   };
 
   DetailView.prototype.setArt = function (backdrop, poster) {
-    S.setPoster(this.poster, poster || backdrop, 'w500');
-    this.posterFallback.textContent = poster || backdrop ? '' : EP.displayTitle(this.item.title);
-    var art = backdrop ? EP.sizedImage(backdrop, 'w1280') : EP.sizedImage(poster, 'w500');
-    this.backdrop.style.backgroundImage = art ? 'url("' + art.replace(/"/g, '%22') + '")' : 'none';
-    this.backdrop.style.opacity = art ? '0.55' : '0';
-    this.backdrop.style.filter = backdrop ? 'none' : 'blur(18px)';
+    var self = this, token = this.artToken = (this.artToken || 0) + 1;
+    var title = EP.displayTitle(this.item.title);
+    var covers = EP.imageCandidates([poster ? EP.sizedImage(poster, 'detail') : '', backdrop ? EP.sizedImage(backdrop, 'detail') : '']);
+    var wide = EP.imageCandidates([backdrop ? EP.sizedImage(backdrop, 'backdrop') : '']);
+    EP.firstLoadable(covers, function (url) {
+      if (token !== self.artToken) return;
+      S.setPoster(self.poster, url, 'detail');
+      self.posterFallback.textContent = url ? '' : title;
+    });
+    EP.firstLoadable(wide, function (url) {
+      if (token !== self.artToken) return;
+      if (url) { self.paintBackdrop(url, false); return; }
+      // Sem imagem larga: a capa desfocada vira fundo, como antes.
+      EP.firstLoadable(covers, function (coverUrl) {
+        if (token !== self.artToken) return;
+        self.paintBackdrop(coverUrl, true);
+      });
+    });
+  };
+
+  DetailView.prototype.paintBackdrop = function (url, blurred) {
+    this.backdrop.style.backgroundImage = url ? 'url("' + url.replace(/"/g, '%22') + '")' : 'none';
+    this.backdrop.style.opacity = url ? '0.55' : '0';
+    this.backdrop.style.filter = blurred ? 'blur(18px)' : 'none';
   };
 
   DetailView.prototype.setMetadata = function (metadata) {
@@ -149,7 +169,7 @@
     var box = S.el(this.strip, { x: index * (CARD_W + CARD_GAP), y: 0, w: CARD_W, h: CARD_H + 92 });
     var img = S.el(box, { x: 0, y: 0, w: CARD_W, h: CARD_H, className: 'poster has-art', css: 'border-radius:12px;background-image:linear-gradient(135deg,#1a2b4a,#0d1422 70%)' });
     var art = ep.image || this.item.backdrop || this.item.logo;
-    if (art) { S.setPoster(img, art, 'w300'); img.style.backgroundSize = 'cover'; }
+    if (art) { S.setPoster(img, art, 'still'); img.style.backgroundSize = 'cover'; }
     var saved = EP.find(LS.load().continue_watching, function (x) { return x.id === self.episodeId(ep); });
     if (saved && saved.duration_seconds) {
       var track = document.createElement('div'); track.className = 'progress-track';
@@ -198,7 +218,10 @@
   DetailView.prototype.updateCollectionButtons = function () {
     if (!this.item) return;
     var state = LS.load();
-    S.setButton(this.buttons[1], '', LS.contains(state.favorites, this.item.id) ? 'Na Minha Lista' : '+ Minha Lista');
+    var fav = LS.contains(state.favorites, this.item.id);
+    S.setButton(this.buttons[1], 'heart', '');
+    S.toggle(this.buttons[1], 'fav-on', fav);
+    this.buttons[1].setAttribute('aria-label', EP.tr ? EP.tr(fav ? 'Favorito' : 'Favoritar') : (fav ? 'Favorito' : 'Favoritar'));
     S.setButton(this.buttons[2], '', LS.contains(state.watch_later, this.item.id) ? 'Na lista: mais tarde' : 'Assistir mais tarde');
   };
 

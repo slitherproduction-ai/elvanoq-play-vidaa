@@ -1,57 +1,54 @@
 # ELVANOQ Play — VIDAA (Hisense / Toshiba)
 
-Versão **1.0.0** para TVs com **VIDAA** (Hisense, Toshiba e outras marcas; o sistema também aparece como *V* / *Home OS*). No VIDAA o app é uma **página HTML5 hospedada**: a loja abre o endereço em tela cheia no navegador do sistema. Não há pacote para instalar.
+Versão **1.2.12** para TVs com **VIDAA** (Hisense, Toshiba e outras marcas; o sistema também aparece como *V* / *Home OS*). Mesmo código das versões LG MSX e Samsung MSX 1.2.12: ativação por QR, login por código do servidor (lembrado na TV), Bem-vindo de volta, DNS seguro, teste grátis de 7 dias, controle parental, retomada automática, catch-up, busca na TV ao Vivo, inglês e Ajustes premium.
 
-Repositório independente: não compartilha código em tempo de execução com Android, Amazon, LG, Roku ou Samsung. Foi criado a partir do `elvanoq-play-msx` 1.1.5 (mesmas telas e regras), com as diferenças abaixo.
+Abre de duas formas, com o mesmo app:
+
+1. **Pelo Media Station X** (igual LG MSX e Samsung MSX):
+   1. Na TV VIDAA, instale o **Media Station X** pela loja VIDAA (App Store).
+   2. Abra o MSX e vá em **Settings → Start Parameter → Setup**.
+   3. Ative o **cadeado de segurança** e digite `vidaa.elvanoqplay.app`.
+   4. Daí em diante o MSX abre com o bloco **ELVANOQ Play**; OK abre o app em tela cheia.
+   5. A TV mostra o código `VD-XXXXXXXXXXXX` e a chave; o vínculo é feito no Portal.
+2. **Direto pelo endereço** (loja VIDAA, quando publicada, ou navegador da TV): `https://vidaa.elvanoqplay.app` ou `http://vidaa.elvanoqplay.com`.
+
+Com `AUTO_OPEN = "true"` no `wrangler.toml`, o MSX abre o app direto, sem o bloco (o Voltar na tela inicial devolve ao MSX, que reabre o app).
 
 ## Estrutura
 
 ```
 public/                 o app (ES5 + Promise)
   src/core/platform.js  diferenças VIDAA: configuração, ID do aparelho, saída, deep link
-  src/core/keys.js      controle VIDAA (HbbTV/W3C)
-  src/core/http.js      GET direto e, se o navegador bloquear (CORS), via /api/fetch
-worker/                 Cloudflare Worker: serve o app + relays /api/portal e /api/fetch
-portal/                 ajustes do Portal para aceitar a plataforma vidaa (VD-)
+  src/core/keys.js      controle VIDAA (HbbTV/W3C) + códigos LG/Tizen
+  src/core/http.js      GET direto (DNS seguro) e, se o navegador bloquear (CORS), via /api/fetch
+worker/                 Cloudflare Worker: app + /msx/start.json + /msx/launch.json + relays
+portal/                 ajustes do Portal para a plataforma vidaa (VD-), aplicados em 11/11/2026
 store/                  banner e ícone para a loja VIDAA
 tests/                  regras (Node), cliente VIDAA e Worker
 scripts/validate.mjs    sintaxe ES5, arquivos e testes
 ```
 
-## Diferenças em relação ao Samsung/MSX
+## Diferenças em relação à LG MSX / Samsung MSX
 
-| Samsung / MSX | VIDAA |
+| LG MSX / Samsung MSX | VIDAA |
 |---|---|
-| Aberto pelo Media Station X (`/msx/start.json`) | Aberto pela loja VIDAA (ou pelo navegador da TV) |
-| Identidade aleatória | SHA-256 do ID do aparelho (`Hisense_GetDeviceID`); aleatória se a API não existir |
-| Código `SM-…`, `platform: "samsung-msx"` | Código `VD-…`, `platform: "vidaa"` |
-| Voltar = 10009 (Tizen) | Voltar = 8; cores 403–406; mídia 19/412/413/415/417 |
-| Só HTTP (`samsung.elvanoqplay.com`) | HTTPS para a loja (`vidaa.elvanoqplay.app`) + cópia HTTP (`vidaa.elvanoqplay.com`) |
+| Código `LG-…` / `SM-…`, `platform: lg-msx` / `samsung-msx` | Código `VD-…`, `platform: "vidaa"` (Portal e telemetria) |
+| Identidade aleatória | SHA-256 do ID do aparelho (`Hisense_GetDeviceID`) quando a página consegue ler; senão aleatória (ex.: dentro do MSX) |
+| Voltar = 461 (LG) / 10009 (Tizen) | Voltar = 8; cores 403–406; mídia 19/412/413/415/417 (os outros códigos continuam aceitos) |
+| Saída: `webOS.platformBack()` / `tizen.application.exit()` | `Hisense_closeApp()`; dentro do MSX volta ao MSX |
+| `lg.` / `samsung.elvanoqplay.app` e `.com` | `vidaa.elvanoqplay.app` e `vidaa.elvanoqplay.com` |
 
 O vídeo **não** passa pelo relay: a TV toca direto do servidor da lista.
 
+## Domínios
+- `vidaa.elvanoqplay.app` (HTTPS): o endereço digitado no MSX (entrega o `/msx/start.json`) e o endereço da loja VIDAA (serve também o app).
+- `vidaa.elvanoqplay.com` (HTTP puro): onde o MSX abre o app, sem bloqueio de vídeo `http://` por conteúdo misto. A zona `elvanoqplay.com` já está sem Always Use HTTPS, Automatic HTTPS Rewrites e HSTS (configurada para a Samsung).
+
 ## Publicação
-
-### 1. Portal — aplicado em 11/11/2026
-- `portal/migration-vidaa.sql` (migração `vidaa_platform`): libera `vidaa` na tabela `portal_webos_devices` e na função `portal_webos_device_register` (cria a TV como "TV VIDAA").
-- `portal/portal-control-vidaa.patch`: publicado como `portal-control` v57. Aceita códigos `VD-` (QR/site, checkout, vínculo pelo painel) e o login por código do servidor com `platform: "vidaa"`.
-- **Pendente:** o formulário `elvanoqplay.app/adicionar-lista` precisa aceitar `VD-` como já aceita `LG-`/`SM-` (o Portal já aceita).
-
-### 2. Worker
-GitHub → **Actions → Deploy VIDAA Worker → Run workflow**. Secrets do repositório: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e `PORTAL_KEY` (os mesmos do `elvanoq-play-msx`).
-Confira `https://vidaa.elvanoqplay.app/health` e `http://vidaa.elvanoqplay.com/health`.
-
-### 3. Loja VIDAA
-Não existe cadastro aberto: é preciso se tornar parceiro.
-1. Formulário de parceiro: <https://www.vidaa.com/partners/> (dados da empresa e do app).
-2. Após aprovação, o VIDAA libera o **Partner Portal** e indica um Partner Engagement Manager.
-3. Enviar: URL `https://vidaa.elvanoqplay.app`, banner `store/vidaa-banner-1776x284.jpg`, ícone `store/vidaa-icon-512.png`, no mínimo 3 capturas 1920×1080 (JPG/PNG ≤ 500 KB), política de privacidade `https://elvanoqplay.app/privacidade`, suporte `suporteelvanoqplay@gmail.com` e o acesso de demonstração (`demo.elvanoqplay.app`, usuário/senha demo).
-4. O VIDAA testa, certifica e publica.
-
-## Ponto de atenção: HTTPS × streams `http://`
-A loja exige HTTPS, e a maioria dos streams IPTV é `http://`. Alguns navegadores bloqueiam vídeo `http://` numa página HTTPS (conteúdo misto); as Samsung 2022+ bloqueiam. **Precisa ser testado numa TV VIDAA física**:
-- abra `https://vidaa.elvanoqplay.app` e `http://vidaa.elvanoqplay.com` no navegador da TV e toque um canal `.ts`, um `.m3u8` e um filme `.mp4` em cada um;
-- se só o HTTP tocar, isso deve ser levado ao Partner Engagement Manager antes da submissão.
+- **Worker:** cada push na `main` publica sozinho (Actions → **Deploy VIDAA Worker**; também dá para rodar manualmente). Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PORTAL_KEY`.
+- Confira `https://vidaa.elvanoqplay.app/msx/start.json` (deve apontar para `http://vidaa.elvanoqplay.com/msx/launch.json`) e `http://vidaa.elvanoqplay.com/health`.
+- **Portal:** a plataforma `vidaa` existe no banco e no `portal-control` desde 11/11/2026 (`portal/`). A telemetria (`tv-telemetry`) precisa aceitar `vidaa` na lista de plataformas.
+- **Loja VIDAA:** por parceria (https://www.vidaa.com/partners/); materiais em `store/`.
 
 ## Testes
 ```sh
@@ -59,4 +56,4 @@ node scripts/validate.mjs
 ```
 
 ## Homologação na TV
-Hisense VIDAA U4 ou mais nova: ativação pelo QR, login por código, catálogo, TV ao vivo (`.ts` e `.m3u8`), filmes/séries (`mp4`/`mkv`), teclas coloridas e de mídia, Voltar e saída. Confirme também que o código `VD-` continua o mesmo depois de desligar a TV.
+Em TV VIDAA física (U4 ou mais nova), pelos dois caminhos (MSX e endereço direto): ativação pelo QR, login por código, Bem-vindo de volta ao reabrir, catálogo, TV ao vivo (`.ts` e `.m3u8`), filmes/séries (`mp4`/`mkv`), teclas coloridas e de mídia, Voltar e saída. Confira se o código `VD-` se mantém ao reabrir.

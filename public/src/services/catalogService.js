@@ -10,9 +10,130 @@
   'use strict';
   var R = function () { return EP.PlaylistRules; };
   var SEED_LIMIT = 150, CATEGORY_LIMIT = 5000, SEARCH_LIMIT = 120;
+  var NEWS_CATEGORY = /lan[cç]amento|novidade|recente|adicionad|estreia|new release|recently|latest/i, ADULT_CATEGORY = /xxx|adult|\+ ?18|18 ?\+/i;
+  function newsCategory(categories) {
+    for (var i = 0; i < categories.length; i++) {
+      var name = String(categories[i].name || '');
+      if (NEWS_CATEGORY.test(name) && !ADULT_CATEGORY.test(name)) return categories[i];
+    }
+    for (i = 0; i < categories.length; i++) if (!ADULT_CATEGORY.test(String(categories[i].name || ''))) return categories[i];
+    return categories[0];
+  }
+
+  /* Novidades numa lista M3U (ou Xtream que voltou para o M3U): os filmes e
+   * as séries do grupo com nome de lançamentos, como a semente Xtream. Sem
+   * esse grupo, devolve [] e a Início usa a lista toda pela data de inclusão. */
+  function newsItems(items) {
+    var groups = { movies: {}, series: {} }, order = { movies: [], series: [] }, out = [], i;
+    for (i = 0; i < items.length; i++) {
+      var item = items[i], kind = item.type, name = String(item.category || '');
+      if (kind !== 'movies' && kind !== 'series') continue;
+      if (!groups[kind][name]) { groups[kind][name] = []; order[kind].push({ name: name }); }
+      groups[kind][name].push(item);
+    }
+    var kinds = ['movies', 'series'];
+    for (i = 0; i < kinds.length; i++) {
+      var list = order[kinds[i]], named = false;
+      for (var j = 0; j < list.length; j++) if (NEWS_CATEGORY.test(list[j].name) && !ADULT_CATEGORY.test(list[j].name)) { named = true; break; }
+      if (named) out = out.concat(groups[kinds[i]][newsCategory(list).name]);
+    }
+    return out;
+  }
+
+  /* Novidades para você igual ao Android (recentTitles, app/(tabs)/index.tsx):
+   * no catálogo inteiro de filmes, os 60 com a data de inclusão (added) mais
+   * nova; se a lista tiver menos de 60 filmes, completa com séries na ordem do
+   * servidor. A Início agrupa as versões do mesmo título e mostra 30. Lê a lista
+   * completa já usada pela Busca e só converte em itens os escolhidos. */
+  var RECENT_WANTED = 60;
+  function addedSeconds(object) {
+    var m = /"added"\s*:\s*"?(\d+)/.exec(object);
+    var n = m ? Number(m[1]) : 0;
+    return n > 10000000000 ? Math.floor(n / 1000) : n;
+  }
+  function categoryNames(categories) {
+    var names = {};
+    for (var i = 0; i < (categories || []).length; i++) names[String(categories[i].id)] = categories[i].name;
+    return names;
+  }
+  // Objetos da lista bruta que têm `key` (stream_id / series_id), em ordem.
+  function eachObject(raw, key, visit) {
+    var re = new RegExp('"' + key + '"\\s*:', 'g'), match, last = -1;
+    while ((match = re.exec(raw))) {
+      var start = raw.lastIndexOf('{', match.index), end = raw.indexOf('}', match.index);
+      if (start === -1 || end === -1 || start <= last) continue;
+      last = start;
+      if (visit(start, end + 1) === false) return;
+    }
+  }
+  function categoryOfObject(object, names) {
+    var m = /"category_id"\s*:\s*"?([^",}]*)/.exec(object);
+    return m ? names[String(m[1])] || '' : '';
+  }
+  function toItems(kind, xt, raw, spans, names) {
+    var out = [];
+    for (var i = 0; i < spans.length; i++) {
+      var stream;
+      try { stream = JSON.parse(raw.slice(spans[i].start, spans[i].end)); } catch (_) { continue; }
+      var item = R().xtreamCategoryItems(kind, xt.host, xt.username, xt.password, [stream], names[String(stream.category_id)] || '', xt.liveExtension, 1)[0];
+      if (item) out.push(item);
+    }
+    return out;
+  }
+  function newestMovieSpans(raw, names, wanted) {
+    var top = [], count = 0;
+    eachObject(raw, 'stream_id', function (start, end) {
+      var object = raw.slice(start, end);
+      if (ADULT_CATEGORY.test(categoryOfObject(object, names))) return;
+      count++;
+      var added = addedSeconds(object);
+      // Mesma regra do topItems do Android: estável, mais novo primeiro.
+      if (top.length === wanted && added <= top[top.length - 1].added) return;
+      var index = top.length;
+      while (index > 0 && added > top[index - 1].added) index--;
+      top.splice(index, 0, { added: added, start: start, end: end });
+      if (top.length > wanted) top.pop();
+    });
+    return top;
+  }
+  function firstSeriesSpans(raw, names, wanted) {
+    var spans = [];
+    if (wanted <= 0) return spans;
+    eachObject(raw, 'series_id', function (start, end) {
+      if (ADULT_CATEGORY.test(categoryOfObject(raw.slice(start, end), names))) return;
+      spans.push({ start: start, end: end });
+      return spans.length < wanted;
+    });
+    return spans;
+  }
 
   function fail(error, fallback) {
     return new Error(error && error.message === 'timeout' ? 'O servidor da lista demorou para responder.' : fallback);
+  }
+
+  /* Motivo de a lista não abrir (Android 2.17.75, listAccess.ts): vencida,
+   * bloqueada ou usuário recusado, com o que fazer. */
+  function accountProblem(info) {
+    var status = EP.lower(info.status || '');
+    if (status === 'expired') {
+      var seconds = Number(info.exp_date), until = '';
+      if (isFinite(seconds) && seconds > 0) {
+        var d = new Date(seconds * 1000), p = function (n) { return (n < 10 ? '0' : '') + n; };
+        until = EP.I18n && EP.I18n.language() === 'en' ? (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear() : p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+      }
+      return until ? 'A lista venceu em ' + until + '. Fale com a sua revenda para renovar.' : 'A lista venceu. Fale com a sua revenda para renovar.';
+    }
+    if (status === 'banned' || status === 'disabled' || status === 'blocked') return 'A lista está bloqueada no servidor. Fale com a sua revenda.';
+    if (String(info.auth) !== '1') return 'A lista recusou o usuário e a senha. Confira os dados da lista ou fale com a sua revenda.';
+    return '';
+  }
+
+  /* Sem resposta do servidor da lista: o motivo provável (EP.ConnectionDiagnosis). */
+  function explainFailure(url, error, fallback) {
+    if (!EP.ConnectionDiagnosis) return Promise.reject(fail(error, fallback));
+    return EP.ConnectionDiagnosis.explain(url, error).then(function (message) {
+      throw new Error(message || fail(error, fallback).message);
+    });
   }
 
   function apiUrl(xt, action, extra) { return R().buildXtreamApiUrl(xt.host, xt.username, xt.password, action, extra); }
@@ -34,29 +155,36 @@
       if (!parsed.items.length) throw new Error('A lista M3U não tem canais ou está num formato não reconhecido.');
       var epgUrl = playlist.epgUrl || parsed.epgUrl || '';
       return { ok: true, lazy: false, channels: parsed.items, categories: parsed.categories, epg: epgUrl ? { kind: 'xmltv', url: epgUrl } : null };
-    }, function (error) { throw fail(error, 'Não foi possível carregar a lista M3U.'); });
+    }, function (error) { return explainFailure(playlist.credentials.url, error, 'Não foi possível carregar a lista M3U.'); });
   }
 
   function loadXtream(playlist) {
     var c = playlist.credentials;
     var xt = { host: String(c.host).replace(/\/+$/, ''), username: c.username, password: c.password, liveExtension: 'ts' };
     return EP.Http.get(apiUrl(xt, ''), 30000).then(function (response) {
+      var status = response.status;
+      if (status === 401 || status === 403) throw new Error('O servidor recusou o acesso (HTTP ' + status + '). Confira o usuário e a senha da lista ou fale com a sua revenda.');
+      if (status >= 500) throw new Error('O servidor da lista está fora do ar ou sobrecarregado (HTTP ' + status + '). Tente novamente em alguns minutos.');
       var account = EP.Http.json(response);
-      if (!account || !account.user_info) throw new Error('Não foi possível conectar ao servidor da lista.');
-      if (String(account.user_info.auth) !== '1') throw new Error('Usuário ou senha da lista recusados pelo servidor.');
+      if (!account || typeof account !== 'object') throw new Error('O servidor respondeu algo que não é uma lista. Confira o endereço do servidor.');
+      if (!account.user_info) throw new Error('Não foi possível conectar ao servidor da lista.');
+      if (EP.Clock && account.server_info) EP.Clock.noteTimestamp(account.server_info.timestamp_now);
+      var problem = accountProblem(account.user_info);
+      if (problem) throw new Error(problem);
       var formats = account.user_info.allowed_output_formats || [];
       for (var i = 0; i < formats.length; i++) if (EP.lower(formats[i]) === 'm3u8') xt.liveExtension = 'm3u8';
       return Promise.all([
         getJson(apiUrl(xt, 'get_live_categories')), getJson(apiUrl(xt, 'get_vod_categories')), getJson(apiUrl(xt, 'get_series_categories'))
       ]);
-    }, function (error) { throw fail(error, 'Não foi possível conectar ao servidor da lista.'); }).then(function (lists) {
+    }, function (error) { return explainFailure(xt.host, error, 'Não foi possível conectar ao servidor da lista.'); }).then(function (lists) {
       var rules = R();
       var live = rules.xtreamCategoryList(lists[0]), movies = rules.xtreamCategoryList(lists[1]), series = rules.xtreamCategoryList(lists[2]);
       if (!live.length && !movies.length && !series.length) throw new Error('O servidor não retornou categorias.');
-      // Semente para o Início (Novidades): 1ª categoria de filmes e de séries.
+      // Semente para o Início (Novidades): a categoria de lançamentos de filmes e de séries
+      // (ex.: "Lançamentos", "Novidades", "Recentes"); sem ela, a 1ª categoria.
       var seeds = [];
-      if (movies.length) seeds.push(Catalog.loadCategory(xt, 'movies', movies[0], SEED_LIMIT));
-      if (series.length) seeds.push(Catalog.loadCategory(xt, 'series', series[0], SEED_LIMIT));
+      if (movies.length) seeds.push(Catalog.loadCategory(xt, 'movies', newsCategory(movies), SEED_LIMIT));
+      if (series.length) seeds.push(Catalog.loadCategory(xt, 'series', newsCategory(series), SEED_LIMIT));
       return Promise.all(seeds).then(function (loaded) {
         var items = [];
         for (var i = 0; i < loaded.length; i++) items = items.concat(loaded[i].items);
@@ -71,6 +199,22 @@
   var ACTIONS = { live: 'get_live_streams', movies: 'get_vod_streams', series: 'get_series' };
 
   var Catalog = EP.CatalogService = {
+    newsCategory: newsCategory,
+    newsItems: newsItems,
+    /* Resolve { ok, items } com os títulos de Novidades na ordem final. */
+    recentTitles: function (xt, movieCategories, seriesCategories) {
+      var movieNames = categoryNames(movieCategories), seriesNames = categoryNames(seriesCategories);
+      return Catalog.rawList(xt, 'movies').then(function (raw) {
+        if (raw === null) return { ok: false, items: [] };
+        var movies = toItems('movies', xt, raw, newestMovieSpans(raw, movieNames, RECENT_WANTED), movieNames);
+        raw = null;
+        if (movies.length >= RECENT_WANTED) return { ok: true, items: movies };
+        return Catalog.rawList(xt, 'series').then(function (seriesRaw) {
+          if (seriesRaw === null) return { ok: true, items: movies };
+          return { ok: true, items: movies.concat(toItems('series', xt, seriesRaw, firstSeriesSpans(seriesRaw, seriesNames, RECENT_WANTED - movies.length), seriesNames)) };
+        });
+      }, function () { return { ok: false, items: [] }; });
+    },
     load: function (playlist) {
       if (!playlist || !playlist.credentials) return Promise.reject(new Error('A lista vinculada ainda não possui uma fonte compatível.'));
       if (playlist.sourceType !== 'xtream') {

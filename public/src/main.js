@@ -1,7 +1,7 @@
 /* Equivalente ao source/main.brs: cria a cena e encaminha o controle remoto. */
 (function (EP) {
   'use strict';
-  function exitApp() { EP.exitApp(); }
+  function exitApp() { EP.Perf.markCleanExit(); EP.exitApp(); }
 
   var BOOT_START = new Date().getTime(), SPLASH_MIN = 1500; // splash_min_time do Roku
 
@@ -21,7 +21,9 @@
     EP.registerTvKeys();
     var stage = document.getElementById('stage');
     EP.Stage.fit(stage);
+    EP.I18n.start();
     var scene = EP.scene = new EP.MainScene(stage);
+    EP.Perf.start();
 
     document.addEventListener('keydown', function (event) {
       var key = EP.keyName(event);
@@ -33,9 +35,10 @@
       if (key === 'back' && !typing) { event.preventDefault(); exitApp(); }
     }, true);
 
-    // Ao sair para a Home da TV , pausa a reprodução e descarrega a prévia.
+    // Ao sair para a Home da TV (ou voltar ao MSX), pausa a reprodução e descarrega a prévia.
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) return;
+      // Na volta: catálogo com mais de 6 h é atualizado em segundo plano.
+      if (!document.hidden) { try { scene.shell.scheduleCatalogRefresh(); } catch (_) {} return; }
       try { scene.shell.views[1].stopPreview(); } catch (_) {}
       try { if (scene.shell.playerView.isVisible()) scene.shell.playerView.video.pause(); } catch (_) {}
       try { scene.shell.releaseMemory(); } catch (_) {}
@@ -43,6 +46,9 @@
 
     var initialLink = EP.launchDeepLink();
     if (initialLink) scene.setDeepLink(initialLink);
+
+    // App aberto por muito tempo: confere a cada 15 min.
+    setInterval(function () { try { scene.shell.maybeRefreshCatalog(); } catch (_) {} }, 15 * 60 * 1000);
 
     scene.start();
     hideSplash();

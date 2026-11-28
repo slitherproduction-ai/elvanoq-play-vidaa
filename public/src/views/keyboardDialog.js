@@ -1,5 +1,5 @@
 /* Equivalente ao StandardKeyboardDialog / KeyboardDialog do Roku.
- * O campo de texto abre o teclado virtual nativo da TV (VIDAA) ao receber foco.
+ * O campo de texto abre o teclado virtual nativo da TV (Tizen/webOS) ao receber foco.
  * Foco: campo -> (baixo) botões; ←/→ entre botões; OK confirma; Voltar cancela.
  */
 (function (EP) {

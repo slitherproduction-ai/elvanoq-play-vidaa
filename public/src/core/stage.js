@@ -128,9 +128,9 @@
     return node;
   };
 
-  /* size: tamanho TMDB pedido (padrão w342, o das grades). */
+  /* size: papel da imagem (poster, detail, still…) ou tamanho TMDB; padrão poster. */
   Stage.setPoster = function (node, uri, size) {
-    if (uri) uri = EP.sizedImage(uri, size || 'w342');
+    if (uri) uri = EP.sizedImage(uri, size || 'poster');
     node.style.backgroundImage = uri ? 'url("' + String(uri).replace(/"/g, '%22') + '")' : 'none';
   };
 
@@ -152,15 +152,39 @@
     if (w !== undefined) node.style.width = w + 'px';
   };
 
-  /* Ajusta o palco à janela (TVs 4K expõem 1920x1080 CSS; o resto é escalado). */
+  /* Mantém as coordenadas 1920x1080 do app, mas encaixa todo o palco na
+   * área realmente visível do WebView do Media Station X. TVs HD/FHD/4K,
+   * zoom do navegador e barras do MSX podem expor viewports diferentes. */
   Stage.fit = function (stage) {
     function apply() {
-      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) || 1;
-      stage.style.transform = 'scale(' + scale + ')';
-      stage.style.left = Math.round((window.innerWidth - 1920 * scale) / 2) + 'px';
-      stage.style.top = Math.round((window.innerHeight - 1080 * scale) / 2) + 'px';
+      var doc = document.documentElement;
+      var visual = window.visualViewport;
+      var width = (visual && visual.width) || window.innerWidth || doc.clientWidth || 1920;
+      var height = (visual && visual.height) || window.innerHeight || doc.clientHeight || 1080;
+      // Evita coordenadas inválidas durante a inicialização/rotação do WebView.
+      if (width <= 0 || height <= 0) return;
+      var scale = Math.min(width / 1920, height / 1080);
+      var x = Math.round((width - 1920 * scale) / 2 + ((visual && visual.offsetLeft) || 0));
+      var y = Math.round((height - 1080 * scale) / 2 + ((visual && visual.offsetTop) || 0));
+      // Com o viewport 1920x1080 respeitado (a grande maioria das TVs) não há
+      // transform: o <video> fica no plano de vídeo da TV. Escalar o palco com
+      // transform leva o vídeo para a composição por GPU e o ao vivo passa a
+      // engasgar e mostrar "Carregando" — só acontece onde o WebView ignora o
+      // viewport e mostra uma área menor.
+      if (Math.abs(scale - 1) < 0.01) { scale = 1; x = 0; y = 0; }
+      Stage.scale = scale;
+      var transform = scale === 1 ? 'none' : 'scale(' + scale + ')';
+      if (stage.style.transform !== transform) { stage.style.transform = transform; stage.style.webkitTransform = transform; }
+      stage.style.left = x + 'px';
+      stage.style.top = y + 'px';
     }
     apply();
     window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    window.addEventListener('pageshow', apply);
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+      window.visualViewport.addEventListener('resize', apply);
+      window.visualViewport.addEventListener('scroll', apply);
+    }
   };
 }(window.EP));

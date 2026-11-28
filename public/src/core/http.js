@@ -21,6 +21,8 @@
       for (var name in headers) if (Object.prototype.hasOwnProperty.call(headers, name)) xhr.setRequestHeader(name, headers[name]);
       xhr.onload = function () {
         if (done) return; done = true;
+        // Hora do servidor para o guia (relógio da TV errado): EP.Clock.
+        try { if (EP.Clock) EP.Clock.noteDate(xhr.getResponseHeader('Date')); } catch (_) {}
         resolve({ status: xhr.status, text: xhr.responseText || '', header: function (h) { try { return xhr.getResponseHeader(h); } catch (_) { return null; } } });
       };
       xhr.onerror = function () { if (done) return; done = true; reject(new Error('network')); };
@@ -50,11 +52,32 @@
     });
   }
 
+  /* DNS seguro (EP.Dns, src/core/dns.js): com o host marcado vai pelo IP; numa
+   * falha de rede pelo caminho normal, repete pelo IP antes de desistir (ou de
+   * usar o relay). Só troca o endereço consultado: a conexão sai da TV. */
+  function dnsGet(url, timeout) {
+    var D = EP.Dns;
+    if (!D || !D.eligible(url)) return request('GET', url, { timeout: timeout });
+    if (D.shouldUseIp(url)) {
+      return D.rewrite(url).then(function (r) {
+        if (!r) return request('GET', url, { timeout: timeout });
+        return request('GET', r.url, { timeout: timeout }).then(null, function () { return request('GET', url, { timeout: timeout }); });
+      });
+    }
+    return request('GET', url, { timeout: timeout }).then(null, function (error) {
+      if (error && error.message === 'timeout') throw error;
+      return D.rewrite(url).then(function (r) {
+        if (!r) throw error;
+        return request('GET', r.url, { timeout: timeout }).then(function (resp) { D.markWorked(url, r.source); return resp; }, function () { throw error; });
+      });
+    });
+  }
+
   function get(url, timeout) {
     var cfg = EP.Config || {};
-    if (!cfg.proxyUrl || !isCrossOrigin(url)) return request('GET', url, { timeout: timeout });
+    if (!cfg.proxyUrl || !isCrossOrigin(url)) return dnsGet(url, timeout);
     if (cfg.proxyMode === 'always' || viaProxyHosts[hostOf(url)]) return viaProxy(url, timeout);
-    return request('GET', url, { timeout: timeout }).then(function (r) {
+    return dnsGet(url, timeout).then(function (r) {
       if (r.status !== 0) return r;
       viaProxyHosts[hostOf(url)] = true;
       return viaProxy(url, timeout);

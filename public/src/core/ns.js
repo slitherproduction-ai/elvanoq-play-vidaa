@@ -1,4 +1,4 @@
-/* ELVANOQ Play VIDAA — namespace e utilitários básicos.
+/* ELVANOQ Play VIDAA (direto ou pelo Media Station X) — namespace e utilitários básicos.
  * Todo o código usa ES5 + Promise para rodar também em TVs VIDAA antigas
  * (Chromium 53+). Não use arrow functions, let/const, template strings,
  * Array.prototype.find, Object.assign ou URLSearchParams.
@@ -6,14 +6,62 @@
 (function (root) {
   'use strict';
   var EP = root.EP = root.EP || {};
-  EP.VERSION = '1.0.0';
-  EP.BUILD = 'vidaa';
+  EP.VERSION = '1.2.12';
+  EP.BUILD = 'msx';
 
   /* Capas do TMDB no tamanho em que aparecem (Roku 1.1.1): menos download,
    * menos decodificação e menos memória. Outras URLs passam sem mudança. */
   EP.sizedImage = function (url, size) {
     url = url ? String(url) : '';
+    if (EP.IMAGE_ROLES[size]) size = EP.IMAGE_ROLES[size][EP.lowImageTier() ? 0 : 1];
     return size ? url.replace(/(image\.tmdb\.org\/t\/p\/)[^\/]+\//, '$1' + size + '/') : url;
+  };
+
+  /* Imagens com reserva (Android 2.17.68 / Roku 1.1.8): se o servidor de
+   * imagens do TMDB (image.tmdb.org) não responder, tenta o mesmo arquivo em
+   * media.themoviedb.org e depois as imagens seguintes. Só troca quando a
+   * anterior falha: quem carrega de primeira não baixa nada a mais. */
+  var TMDB_HOST = /^https?:\/\/image\.tmdb\.org\//i;
+  EP.imageCandidates = function (urls) {
+    var out = [];
+    for (var i = 0; i < urls.length; i++) {
+      var url = urls[i] ? String(urls[i]) : '';
+      if (!url) continue;
+      var pair = [url, TMDB_HOST.test(url) ? url.replace(TMDB_HOST, 'https://media.themoviedb.org/') : ''];
+      for (var j = 0; j < pair.length; j++) if (pair[j] && out.indexOf(pair[j]) < 0) out.push(pair[j]);
+    }
+    return out;
+  };
+  /* Chama done(url) com a primeira imagem que carregar, ou done('') se nenhuma. */
+  EP.firstLoadable = function (urls, done) {
+    var index = 0;
+    function next() {
+      if (index >= urls.length) { done(''); return; }
+      var url = urls[index++], img = new Image();
+      img.onload = function () { done(url); };
+      img.onerror = next;
+      img.src = url;
+    }
+    next();
+  };
+
+  /* Tamanho conforme o uso e o aparelho (Android 2.17.45 / Roku 1.1.6):
+   * [aparelho simples, padrão]. Simples = tela menor que Full HD ou até 1 GB
+   * de memória informado pelo navegador. */
+  EP.IMAGE_ROLES = {
+    poster: ['w185', 'w342'],
+    detail: ['w342', 'w500'],
+    heroPoster: ['w500', 'w780'],
+    backdrop: ['w780', 'w1280'],
+    still: ['w185', 'w300']
+  };
+  var lowTier = null;
+  EP.lowImageTier = function () {
+    if (lowTier === null) {
+      var w = window.screen && window.screen.width, mem = window.navigator && window.navigator.deviceMemory;
+      lowTier = !!((w && w < 1600) || (mem && mem <= 1));
+    }
+    return lowTier;
   };
 
   EP.text = function (value) {
@@ -70,7 +118,9 @@
   var MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   EP.clockText = function (date) {
     date = date || new Date();
-    return { time: EP.pad2(date.getHours()) + ':' + EP.pad2(date.getMinutes()), date: date.getDate() + ' ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear() };
+    // Idioma: em inglês, "Nov 16 2026".
+    var en = EP.I18n && EP.I18n.language() === 'en';
+    return { time: EP.pad2(date.getHours()) + ':' + EP.pad2(date.getMinutes()), date: en ? EP.I18n.months()[date.getMonth()] + ' ' + date.getDate() + ' ' + date.getFullYear() : date.getDate() + ' ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear() };
   };
 
   EP.formatNumber = function (value) {
@@ -106,4 +156,3 @@
   };
   EP.Timer.prototype.running = function () { return this.handle !== null; };
 }(typeof window !== 'undefined' ? window : globalThis));
-

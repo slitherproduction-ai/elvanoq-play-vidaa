@@ -1,15 +1,11 @@
-/* ELVANOQ Play — Worker da versão VIDAA (Hisense/Toshiba).
+/* ELVANOQ Play — Worker da versão VIDAA (direto ou pelo Media Station X).
  *
- * O mesmo Worker atende dois endereços com o mesmo app:
- *   https://vidaa.elvanoqplay.app  endereço da loja VIDAA (exige HTTPS)
- *   http://vidaa.elvanoqplay.com   cópia em HTTP puro, para testes e para
- *                                  TVs que bloqueiam vídeo http:// numa
- *                                  página HTTPS (conteúdo misto)
- *
+ * Um único domínio (fora do .app, servido em HTTP) entrega:
+ *   GET  /msx/start.json   start parameter do MSX (o usuário digita só o domínio)
+ *   GET  /msx/launch.json  página do MSX com o bloco "ELVANOQ Play"
  *   GET  /                 o app (pasta public/, via Workers Assets)
  *   POST /api/portal       relay para o portal-control (ações das TVs web)
  *   GET  /api/fetch?u=     relay de listas: Xtream API, M3U e EPG (CORS)
- *   GET  /health           status
  *
  * O vídeo NÃO passa por aqui: a TV toca direto do servidor da lista.
  */
@@ -19,11 +15,57 @@ const PORTAL_ACTIONS = new Set(['webos-device-register', 'webos-license-status',
 const FETCH_TIMEOUT_MS = 60000;
 const FETCH_MAX_BYTES = 80 * 1024 * 1024; // listas M3U e XMLTV grandes
 const DEVICE_CACHE_SECONDS = 600;
-const USER_AGENT = 'ELVANOQPlay-VIDAA/1.0';
+const USER_AGENT = 'ELVANOQPlay-VIDAA/1.2';
 
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra }
 });
+
+/* O app precisa rodar em HTTP: os streams IPTV quase sempre são http:// e,
+ * numa página HTTPS, as TVs mais novas bloqueiam o vídeo (conteúdo misto). */
+function appOrigin(url, env) {
+  const host = env.PUBLIC_HOST || url.host;
+  return (env.APP_SCHEME || 'http') + '://' + host;
+}
+
+/* A versão no endereço faz a TV baixar o ícone de novo quando ele muda
+ * (a imagem fica 1 h em cache com o mesmo endereço). */
+function iconUrl(origin, env) {
+  return origin + '/images/elvanoq-app-icon-512.png?v=' + encodeURIComponent(env.APP_VERSION || '1.2.12');
+}
+
+function startJson(url, env) {
+  const origin = appOrigin(url, env);
+  return {
+    name: 'ELVANOQ Play',
+    version: env.APP_VERSION || '1.2.12',
+    parameter: 'content:' + origin + '/msx/launch.json',
+    welcome: 'none',
+    launcher: { image: iconUrl(origin, env), color: 'msx-black-soft' }
+  };
+}
+
+function launchJson(url, env) {
+  const origin = appOrigin(url, env);
+  const action = 'link:' + origin + '/?v=' + encodeURIComponent(env.APP_VERSION || '1.2.12');
+  const page = {
+    type: 'pages',
+    headline: 'ELVANOQ Play',
+    background: origin + '/images/elvanoq-login-tv-backdrop.jpg',
+    template: { type: 'separate', layout: '0,0,12,6', color: 'msx-glass' },
+    items: [{
+      layout: '3,1,6,4',
+      image: iconUrl(origin, env),
+      imageFiller: 'height',
+      title: 'Abrir ELVANOQ Play',
+      titleFooter: 'Pressione OK',
+      action
+    }]
+  };
+  // AUTO_OPEN=true abre o app direto ao iniciar o MSX (sem o bloco intermediário).
+  if (env.AUTO_OPEN === 'true') page.action = action;
+  return page;
+}
 
 /* ---------- relay do Portal ---------- */
 async function portal(request, env) {
@@ -68,7 +110,7 @@ async function deviceAllowed(deviceId, deviceKey, env, ctx) {
   const r = await fetch(PORTAL_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: env.PORTAL_KEY, Authorization: 'Bearer ' + env.PORTAL_KEY, 'User-Agent': USER_AGENT },
-    body: JSON.stringify({ action: 'webos-license-status', device_id: deviceId, device_key: deviceKey, platform: 'vidaa' })
+    body: JSON.stringify({ action: 'webos-license-status', device_id: deviceId, device_key: deviceKey, platform: env.PLATFORM || 'vidaa' })
   }).catch(() => null);
   if (!r) return false; // Portal fora do ar: não libera o relay
   // 200 = TV conhecida (ativa, pendente ou expirada). 403 = identidade/chave inválidas.
@@ -123,11 +165,30 @@ export function limitBody(body, maxBytes) {
   }));
 }
 
+// Keep already-uploaded assets compatible and bypass the old one-hour script cache.
+export async function licenseClientAsset(response, path) {
+  if (!response.ok) return response;
+  if (path === '/src/services/portalService.js') {
+    const source = (await response.text()).replace("return Portal.request('server-code-resolve', { code: code }).then(function (r) {", "return Portal.ensureIdentity().then(function () {\n        return Portal.register();\n      }).then(function (registered) {\n        if (!registered.ok) return registered;\n        return Portal.request('server-code-resolve', EP.extend({ code: code }, Portal.identityPayload()));\n      }).then(function (r) {");
+    const headers = new Headers(response.headers); headers.delete('Content-Length'); headers.delete('ETag');
+    headers.set('Cache-Control', 'no-store'); headers.set('Content-Type', 'application/javascript; charset=utf-8');
+    return new Response(source, {status: response.status, headers});
+  }
+  if (path === '/' || path.endsWith('.html')) {
+    const source = (await response.text()).replace('src="src/services/portalService.js"', 'src="src/services/portalService.js?v=code-license-1"');
+    const headers = new Headers(response.headers); headers.delete('Content-Length'); headers.delete('ETag'); headers.set('Cache-Control','no-cache');
+    return new Response(source, {status: response.status, headers});
+  }
+  return response;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
-    if (path === '/health') return json({ ok: true, app: 'elvanoq-play-vidaa', version: env.APP_VERSION || '1.0.0', scheme: url.protocol.replace(':', '') });
+    if (path === '/health') return json({ ok: true, app: 'elvanoq-play-msx', version: env.APP_VERSION || '1.2.12' });
+    if (path === '/msx/start.json') return json(startJson(url, env), 200, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=300' });
+    if (path === '/msx/launch.json') return json(launchJson(url, env), 200, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=300' });
     if (path === '/api/portal') {
       if (request.method !== 'POST') return json({ error: 'Método não permitido.' }, 405);
       return portal(request, env);
@@ -136,12 +197,11 @@ export default {
       if (request.method !== 'GET') return json({ error: 'Método não permitido.' }, 405);
       return relayFetch(url, env, request, ctx);
     }
-    // Arquivos do app. O endereço HTTP nunca redireciona para HTTPS.
-    const response = await env.ASSETS.fetch(request);
+    // Arquivos do app. Nunca redireciona para HTTPS (ver appOrigin).
+    const response = await licenseClientAsset(await env.ASSETS.fetch(request), path);
     const out = new Response(response.body, response);
-    out.headers.set('Cache-Control', path === '/' || path.endsWith('.html') ? 'no-cache' : 'public, max-age=3600');
+    out.headers.set('Cache-Control', path === '/src/services/portalService.js' ? 'no-store' : path === '/' || path.endsWith('.html') ? 'no-cache' : 'public, max-age=3600');
     return out;
   }
 };
-
 

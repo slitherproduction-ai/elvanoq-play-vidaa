@@ -7,6 +7,7 @@ global.EP = {
   text: (v) => (v == null ? '' : String(v)),
   displayTitle: (t) => String(t || '')
 };
+require('../public/src/core/channelGroups.js');
 require('../public/src/views/liveTVView.js');
 const V = EP.LiveTVView.prototype;
 

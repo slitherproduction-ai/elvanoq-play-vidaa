@@ -12,6 +12,7 @@
   'use strict';
   var S = EP.Stage, LS = EP.LocalState, P = EP.Parental, G = EP.EpgRules;
   var ROWS = 13, ROW_Y = 300, STRIDE = 52, SEARCH_Y = 232, SEARCH_H = 54;
+  var PREVIEW_RELEASE_MS = 1200;
   var FIXED = { 'Todas': true, 'Favoritos': true };
 
   function lower(value) { return EP.lower(EP.text(value)); }
@@ -44,7 +45,7 @@
     this.categorySearch = searchField(root, 76, 426, 'Pesquisar categoria', function () { self.focusSearch('categories'); self.events.emit('searchRequested', { column: 'categories' }); });
     this.channelSearch = searchField(root, 546, 666, 'Pesquisar canais', function () { self.focusSearch('channels'); self.events.emit('searchRequested', { column: 'channels' }); });
     this.channelFocus = S.el(root, { x: 546, y: ROW_Y, w: 666, h: 46, css: 'border-radius:12px;background:#147dff' });
-    this.catLabels = []; this.chLabels = []; this.logos = []; this.hearts = [];
+    this.catLabels = []; this.chLabels = []; this.logos = []; this.hearts = []; this.sourceLabels = [];
     for (var i = 0; i < ROWS; i++) {
       var y = ROW_Y + i * STRIDE;
       var cat = S.label(root, { x: 92, y: y + 6, w: 394, h: 34, size: 22, color: '0x8894A8FF' });
@@ -52,6 +53,8 @@
       var heart = S.el(root, { x: 606, y: y + 11, w: 24, h: 24, visible: false, css: 'color:#ff5c72' });
       heart.appendChild(EP.icon('heart', 24));
       var ch = S.label(root, { x: 640, y: y + 6, w: 560, h: 34, size: 22, weight: 500 });
+      // "N fontes": qualidades do mesmo canal numa linha (EP.ChannelGroups).
+      var sources = S.label(root, { x: 1060, y: y + 10, w: 140, h: 28, size: 18, weight: 600, align: 'right', color: '0x9AA6BDFF', visible: false });
       (function (row) {
         cat.addEventListener('click', function () { self.focusColumn = 'categories'; self.moveCategory(self.categoryOffset + row - self.selectedCategoryIndex); self.updateFocus(); });
         ch.addEventListener('click', function () {
@@ -62,7 +65,7 @@
           if (again) self.openSelected(); else self.playSelected();
         });
       }(i));
-      this.catLabels.push(cat); this.chLabels.push(ch); this.logos.push(logo); this.hearts.push(heart);
+      this.catLabels.push(cat); this.chLabels.push(ch); this.logos.push(logo); this.hearts.push(heart); this.sourceLabels.push(sources);
     }
     this.emptyState = S.label(root, { x: 562, y: 600, w: 634, h: 60, size: 20, lineHeight: 30, wrap: true, align: 'center', color: '0x8894A8FF', visible: false });
 
@@ -93,9 +96,39 @@
     this.lazy = false; this.isLoading = false; this.loadError = ''; this.favoriteChannels = []; this.loadingCategoryId = '';
     this.localState = LS.load();
     this.requestTimer = new EP.Timer(0.35, false, function () { self.requestCurrentCategory(); });
-    this.preview.addEventListener('playing', function () { if (self.previewing) { S.show(self.previewIcon, false); S.show(self.liveBadge, true); EP.LiveFormat.remember(EP.LiveFormat.formatOf(self.preview.src)); } });
-    this.preview.addEventListener('error', function () { if (self.previewing) { self.previewHint.textContent = 'Não foi possível iniciar a prévia deste canal.'; } });
+    this.bindPreview(this.preview);
   }
+
+  /* Eventos só do <video> que é a prévia agora (ele troca com o do player). */
+  LiveTVView.prototype.bindPreview = function (el) {
+    var self = this;
+    if (el.epPreviewBound) return;
+    el.epPreviewBound = true;
+    el.addEventListener('playing', function () { if (el === self.preview && self.previewing) { S.show(self.previewIcon, false); S.show(self.liveBadge, true); EP.LiveFormat.remember(EP.LiveFormat.formatOf(self.previewUrl)); } });
+    el.addEventListener('error', function () { if (el === self.preview && self.previewing) { self.previewHint.textContent = 'Não foi possível iniciar a prévia deste canal.'; } });
+  };
+
+  /* Tela cheia a partir da prévia (1.1.7): entrega o <video> da prévia, já
+   * conectado ao canal, para o player — sem nova conexão e sem esperar. */
+  LiveTVView.prototype.releasePreview = function () {
+    if (!this.previewing || !this.preview.getAttribute('src')) return null;
+    var out = { video: this.preview, url: this.previewUrl };
+    this.previewing = false; this.previewId = '';
+    S.show(this.previewIcon, true); S.show(this.liveBadge, false);
+    return out;
+  };
+
+  /* Recebe o <video> parado do player como nova prévia. */
+  LiveTVView.prototype.setPreviewElement = function (el) {
+    if (!el) return;
+    el.className = 'sg-video';
+    el.setAttribute('playsinline', '');
+    el.style.cssText = 'left:1244px;top:176px;width:612px;height:344px;border-radius:18px';
+    this.root.insertBefore(el, this.previewIcon);
+    this.preview = el;
+    this.bindPreview(el);
+    this.updateSelection();
+  };
 
   LiveTVView.prototype.show = function (visible) { S.show(this.root, visible); };
   LiveTVView.prototype.setContentFocus = function (focused) { this.hasFocus = focused; this.updateFocus(); };
@@ -206,10 +239,10 @@
       if (this.lazy && this.isLoading) text = 'Carregando canais…';
       else if (this.lazy && this.loadError) text = this.loadError;
       else if (this.channelQuery && total) text = 'Nenhum canal encontrado para "' + this.channelQuery + '" nesta categoria.';
-      else if (this.categories[this.selectedCategoryIndex] === 'Favoritos') text = 'Nenhum favorito ainda. Aperte ' + EP.OPTIONS_LABEL + ' em um canal para favoritar.';
+      else if (this.categories[this.selectedCategoryIndex] === 'Favoritos') text = 'Nenhum favorito ainda. Em um canal, aperte → duas vezes e escolha Adicionar aos favoritos.';
       this.emptyState.textContent = text;
       S.show(this.emptyState, true);
-      for (i = 0; i < ROWS; i++) { this.chLabels[i].textContent = ''; S.show(this.logos[i], false); S.show(this.hearts[i], false); }
+      for (i = 0; i < ROWS; i++) { this.chLabels[i].textContent = ''; S.show(this.logos[i], false); S.show(this.hearts[i], false); S.show(this.sourceLabels[i], false); }
       if (!this.previewing) { this.previewTitle.textContent = ''; this.epgNow.textContent = ''; this.epgNext.textContent = ''; this.epgProgress.style.width = '0'; }
       this.updateFocus();
       return;
@@ -217,8 +250,12 @@
     S.show(this.emptyState, false);
     for (i = 0; i < ROWS; i++) {
       var ch = this.visibleChannels[this.channelOffset + i];
-      this.chLabels[i].textContent = ch ? EP.displayTitle(ch.title) : '';
-      S.show(this.hearts[i], !!ch && this.isFavorite(ch.id));
+      this.chLabels[i].textContent = ch ? EP.displayTitle(ch.group_title || ch.title) : '';
+      var many = !!(ch && ch.sources);
+      this.chLabels[i].style.width = (many ? 410 : 560) + 'px';
+      this.sourceLabels[i].textContent = many ? ch.sources.length + ' fontes' : '';
+      S.show(this.sourceLabels[i], many);
+      S.show(this.hearts[i], !!ch && this.isRowFavorite(ch));
       if (ch && ch.logo) { S.setPoster(this.logos[i], ch.logo); S.show(this.logos[i], true); } else S.show(this.logos[i], false);
     }
     this.updateSelection();
@@ -250,7 +287,15 @@
     if (key === 'down' || key === 'channelDown') { this.moveChannel(key === 'down' ? 1 : ROWS); return true; }
     if (key === 'up' || key === 'channelUp') { this.moveChannel(key === 'up' ? -1 : -ROWS); return true; }
     if (key === 'left') { this.focusColumn = 'categories'; this.updateFocus(); return true; }
-    if (key === 'right') { if (this.focusColumn === 'categories') { this.focusColumn = 'channels'; this.updateFocus(); } else this.playSelected(); return true; }
+    // Sem depender da tecla AZUL (controles do MSX/Whale nem sempre a enviam):
+    // → no canal que já está na prévia abre as opções (favoritar, rever programas).
+    if (key === 'right') {
+      if (this.focusColumn === 'categories') { this.focusColumn = 'channels'; this.updateFocus(); return true; }
+      var row = this.visibleChannels[this.selectedIndex];
+      if (row && this.previewing && this.isRowPreviewing(row)) this.events.emit('optionsRequested', { item: row });
+      else this.playSelected();
+      return true;
+    }
     if (key === 'OK') { if (this.focusColumn === 'categories') { this.focusColumn = 'channels'; this.updateFocus(); } else this.openSelected(); return true; }
     if (key === 'options') {
       var current = this.visibleChannels[this.selectedIndex];
@@ -346,7 +391,7 @@
   LiveTVView.prototype.filterChannels = function (keepSelection) {
     var q = lower(this.channelQuery), source = this.categoryChannels;
     var current = keepSelection ? this.visibleChannels[this.selectedIndex] : null;
-    if (!q) this.visibleChannels = source.slice();
+    if (!q) this.visibleChannels = EP.ChannelGroups.group(source.slice());
     else {
       var out = [];
       for (var i = 0; i < source.length; i++) {
@@ -355,10 +400,10 @@
         var now = this.epg && this.epg.guideFor(ch).now;
         if (now && lower(now.title).indexOf(q) >= 0) out.push(ch);
       }
-      this.visibleChannels = out;
+      this.visibleChannels = EP.ChannelGroups.group(out);
     }
     var index = 0;
-    if (current) for (var j = 0; j < this.visibleChannels.length; j++) if (this.visibleChannels[j].id === current.id) { index = j; break; }
+    if (current) for (var j = 0; j < this.visibleChannels.length; j++) if (EP.ChannelGroups.matches(this.visibleChannels[j], current.id)) { index = j; break; }
     this.selectedIndex = index;
     this.channelOffset = index >= ROWS ? index - (ROWS - 1) : 0;
   };
@@ -393,8 +438,8 @@
     this.updateFocus();
     if (!this.visibleChannels.length) return;
     var self = this, selected = this.visibleChannels[this.selectedIndex];
-    this.previewTitle.textContent = EP.displayTitle(selected.title);
-    if (!this.previewing) this.previewHint.textContent = '→ prévia   •   OK tela cheia   •   ' + EP.OPTIONS_LABEL + (selected.archive_days > 0 ? ' opções e rever programas' : ' favorito');
+    this.previewTitle.textContent = EP.displayTitle(selected.group_title || selected.title);
+    if (!this.previewing) this.previewHint.textContent = '→ prévia   •   OK tela cheia   •   → de novo: ' + (selected.archive_days > 0 ? 'favoritar e rever' : 'favoritar');
     var guide = this.epg.guideFor(selected);
     if (guide.now) {
       this.epgNow.textContent = G.programmeLabel(guide.now);
@@ -421,18 +466,34 @@
     var selected = this.visibleChannels[this.selectedIndex];
     if (P.isBlockedItem(selected.category, selected.id)) { this.previewHint.textContent = 'Conteúdo protegido. Valide o PIN em Ajustes para continuar.'; return; }
     this.previewing = true;
-    this.preview.src = EP.LiveFormat.apply(selected.stream_url);
+    this.previewId = selected.id;
+    this.previewUrl = EP.LiveFormat.apply(selected.stream_url);
+    this.preview.src = this.previewUrl;
     var attempt = this.preview.play();
     if (attempt && attempt.catch) attempt.catch(function () {});
-    this.previewHint.textContent = 'Prévia em execução   •   OK para assistir em tela cheia';
+    this.previewHint.textContent = 'OK tela cheia   •   → favoritar' + (selected.archive_days > 0 ? ' e rever programas' : '');
   };
 
   LiveTVView.prototype.openSelected = function () {
     if (!this.visibleChannels.length) return;
     var selected = this.visibleChannels[this.selectedIndex];
     if (P.isBlockedItem(selected.category, selected.id)) { this.previewHint.textContent = 'Conteúdo protegido. Valide o PIN em Ajustes para continuar.'; return; }
+    var request = { item: selected, channels: this.visibleChannels, index: this.selectedIndex }, self = this;
+    // A prévia já está neste canal: o player assume o mesmo vídeo.
+    if (this.previewing && this.previewId === selected.id && this.preview.getAttribute('src')) {
+      request.adopt = true;
+      this.events.emit('playRequested', request);
+      return;
+    }
+    var hadPreview = !!this.preview.getAttribute('src');
     this.stopPreview();
-    this.events.emit('playRequested', { item: selected, channels: this.visibleChannels, index: this.selectedIndex });
+    // Com a prévia tocando, o servidor ainda conta aquela conexão por um
+    // instante; em listas com 1 conexão o tela cheia ficava em "Carregando".
+    // Espera a TV soltar a prévia antes de abrir o mesmo canal.
+    if (!hadPreview) { this.events.emit('playRequested', request); return; }
+    if (this.openPending) return;
+    this.openPending = true;
+    setTimeout(function () { self.openPending = false; self.events.emit('playRequested', request); }, PREVIEW_RELEASE_MS);
   };
 
   /* Volta do player (Android 2.17.29 / Roku 1.1.1): seleciona o canal que
@@ -440,7 +501,7 @@
   LiveTVView.prototype.returnToChannel = function (id) {
     if (!id) return false;
     for (var i = 0; i < this.visibleChannels.length; i++) {
-      if (this.visibleChannels[i].id !== id) continue;
+      if (!EP.ChannelGroups.matches(this.visibleChannels[i], id)) continue;
       this.selectedIndex = i;
       if (i < this.channelOffset || i >= this.channelOffset + ROWS) this.channelOffset = Math.max(0, i - Math.floor(ROWS / 2));
       this.searchFocus = '';
@@ -455,18 +516,38 @@
   LiveTVView.prototype.toggleFavorite = function () {
     if (!this.visibleChannels.length) return;
     var selected = this.visibleChannels[this.selectedIndex];
+    // Linha agrupada: favorita se alguma fonte for; desmarcar tira todas.
+    if (selected.sources && this.isRowFavorite(selected)) {
+      for (var s = 0; s < selected.sources.length; s++) if (this.isFavorite(selected.sources[s].id)) LS.toggle('favorites', selected.sources[s]);
+      this.localState = LS.load();
+      this.renderGuide();
+      return;
+    }
+    if (selected.sources) selected = selected.sources[0];
     var added = LS.toggle('favorites', selected);
     this.localState = LS.load();
     if (this.lazy && added && !EP.find(this.favoriteChannels, function (c) { return c.id === selected.id; })) this.favoriteChannels.push(selected);
     this.renderGuide();
   };
 
+  LiveTVView.prototype.isRowPreviewing = function (row) {
+    if (row.id === this.previewId) return true;
+    for (var i = 0; row.sources && i < row.sources.length; i++) if (row.sources[i].id === this.previewId) return true;
+    return false;
+  };
+
   LiveTVView.prototype.isFavorite = function (id) { return LS.contains(this.localState.favorites, id); };
+
+  LiveTVView.prototype.isRowFavorite = function (row) {
+    if (!row.sources) return this.isFavorite(row.id);
+    for (var i = 0; i < row.sources.length; i++) if (this.isFavorite(row.sources[i].id)) return true;
+    return false;
+  };
 
   /* Descarrega o decodificador: na LG só há um pipeline de vídeo confiável. */
   LiveTVView.prototype.stopPreview = function () {
     var was = this.previewing;
-    this.previewing = false;
+    this.previewing = false; this.previewId = '';
     try { this.preview.pause(); } catch (_) {}
     if (this.preview.getAttribute('src')) { this.preview.removeAttribute('src'); try { this.preview.load(); } catch (_) {} }
     S.show(this.previewIcon, true); S.show(this.liveBadge, false);

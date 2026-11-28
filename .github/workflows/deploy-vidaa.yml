@@ -2,6 +2,14 @@ name: Deploy VIDAA Worker
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'worker/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/deploy-vidaa.yml'
 
 permissions:
   contents: read
@@ -18,7 +26,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Validate
+      - name: Validate VIDAA
         run: node scripts/validate.mjs
 
       - name: Publish Worker and assets

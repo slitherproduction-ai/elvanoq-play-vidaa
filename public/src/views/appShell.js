@@ -13,6 +13,11 @@
   var HOME = 0, LIVE = 1, MOVIES = 2, SERIES = 3, SEARCH = 4, LIBRARY = 5, SETTINGS = 6;
   var CATEGORY_LIMIT = 5000, CACHE_CATEGORIES = 10, CACHE_ITEMS = 12000;
   var KIND_OF = {}; KIND_OF[LIVE] = 'live'; KIND_OF[MOVIES] = 'movies'; KIND_OF[SERIES] = 'series';
+  var SECTION_NAMES = ['Início', 'TV ao Vivo', 'Filmes', 'Séries', 'Busca', 'Minha Lista', 'Ajustes'];
+  /* Catálogo com o app aberto (Android 2.17.39): a TV deixa o app em segundo
+   * plano por dias. Ao voltar, a cada 15 min e ao fechar o player, um catálogo
+   * com mais de 6 h é recarregado sem tela de espera; nunca durante um vídeo. */
+  var CATALOG_FRESH_MS = 6 * 60 * 60 * 1000;
 
   function AppShell(stage, app) {
     var self = this;
@@ -34,7 +39,12 @@
   }
 
   AppShell.prototype.isVisible = function () { return S.isVisible(this.root); };
-  AppShell.prototype.show = function (visible) { S.show(this.root, visible); if (visible) this.showSection(); };
+  AppShell.prototype.show = function (visible) {
+    // Uma licença ou um código resolvido não autenticam uma lista IPTV.
+    visible = !!visible && this.authenticated === true;
+    S.show(this.root, visible);
+    if (visible) this.showSection();
+  };
 
   AppShell.prototype.bindViews = function () {
     var self = this, v = this.views;
@@ -45,7 +55,7 @@
       var resume = LS.resumePositionFor(item);
       if (item.type === 'movies' && resume > 0) self.playCatalogItem(item, resume); else openOrPlay(item);
     });
-    v[LIVE].events.on('playRequested', function (r) { self.playLiveItem(r.item, r.channels, r.index); });
+    v[LIVE].events.on('playRequested', function (r) { self.playLiveItem(r.item, r.channels, r.index, r.adopt); });
     v[MOVIES].events.on('selectedItem', openOrPlay);
     v[SERIES].events.on('selectedItem', openOrPlay);
     v[LIVE].events.on('categoryRequested', function (r) { self.requestCategory(LIVE, r); });
@@ -84,8 +94,11 @@
       self.refreshCurrent(true);
       // Ao vivo: a lista volta com o canal que estava tocando e a prévia nele.
       if (liveItem && self.selectedIndex === LIVE && !d.isVisible()) self.views[LIVE].returnToChannel(liveItem.id);
+      self.scheduleCatalogRefresh();
     });
     p.events.on('channelRequested', function (r) { self.playLiveItem(r.item, p.content.liveQueue, r.index); });
+    // Outra fonte do mesmo canal (botão Fonte ou troca automática quando não abre).
+    p.events.on('sourceRequested', function (r) { self.playLiveItem(r.item, p.content.liveQueue, p.content.liveIndex, false, r.tried); });
     p.events.on('favoriteRequested', function (r) {
       var item = self.resolveCatalogItem(r);
       if (item) LS.toggle('favorites', item);
@@ -115,6 +128,7 @@
     }
     this.views[HOME].setActive(index === HOME);
     if (index !== LIVE) this.views[LIVE].stopPreview();
+    EP.Perf.setSection(SECTION_NAMES[index]);
     this.refreshCurrent(false);
   };
 
@@ -156,7 +170,17 @@
       items: this.visibleCatalog(), categories: this.visibleCategoryNames(),
       metadataLoader: function (item, cb) { EP.MetadataService.load(item, self.xtream).then(cb); }
     };
-    if (index === HOME) base.items = this.filterVisible(this.homeItems());
+    if (index === HOME) {
+      base.items = this.filterVisible(this.homeItems());
+      // Novidades: na lista Xtream, só a semente (lançamentos), sem os salvos.
+      // Na M3U (inclusive a lista do Portal que voltou para o M3U), o grupo de
+      // lançamentos; sem ele, a lista toda pela data de inclusão.
+      // Lista Xtream: a regra do Android (filmes mais novos do catálogo inteiro),
+      // assim que ficar pronta; até lá, a semente de lançamentos.
+      if (this.lazy && this.recentTitles) { base.recent = this.filterVisible(this.recentTitles); base.recentOrdered = true; }
+      else if (this.lazy) base.recent = this.filterVisible(this.catalog || []);
+      else base.recent = this.filterVisible(EP.CatalogService.newsItems(this.catalog || []));
+    }
     if (index === SETTINGS) {
       base.items = this.pool().slice(0, 3000); base.categories = this.allCategoryNames();
       base.categoryLists = { live: this.categoryList('live'), movies: this.categoryList('movies'), series: this.categoryList('series') };
@@ -248,12 +272,12 @@
     var key = kind + ':' + request.id, cached = this.categoryCache[key];
     if (cached) { this.touchCategory(key); view.setCategoryItems({ id: request.id, items: cached }); return; }
     if (this.categoryPending[key]) return;
-    var token = this.catalogToken;
+    var token = this.catalogToken, started = new Date().getTime();
     this.categoryPending[key] = true;
     EP.CatalogService.loadCategory(this.xtream, kind, { id: request.id, name: request.name }, CATEGORY_LIMIT).then(function (result) {
       if (token !== self.catalogToken) return;
       delete self.categoryPending[key];
-      if (result.ok) self.storeCategory(key, result.items);
+      if (result.ok) { self.storeCategory(key, result.items); EP.Perf.recordSync('category', started, result.items.length); }
       view.setCategoryItems({ id: request.id, items: result.items || [], error: result.ok ? '' : result.error });
     });
   };
@@ -379,6 +403,7 @@
 
   AppShell.prototype.onSettingsAction = function (action) {
     if (action === 'account') this.app.openAccount();
+    if (action === 'language') this.app.openLanguage();
     else if (action === 'sync') this.app.requestPlaylistSync(true);
     else if (action === 'code') this.app.openServerCodeKeyboard();
   };
@@ -394,33 +419,165 @@
     this.loadCatalog(payload.playlist);
   };
 
+  /* Totais mostrados no fim do "Bem-vindo de volta". */
+  AppShell.prototype.welcomeCounts = function () {
+    var fmt = EP.formatNumber;
+    if (this.lazy) {
+      var live = (this.liveCategories || []).length, vod = (this.movieCategories || []).length + (this.seriesCategories || []).length;
+      return live + vod ? fmt(live) + ' categorias de canais · ' + fmt(vod) + ' de filmes e séries' : '';
+    }
+    var items = this.catalog || [], channels = 0;
+    for (var i = 0; i < items.length; i++) if (items[i].type === 'live') channels++;
+    return items.length ? fmt(channels) + ' canais · ' + fmt(items.length - channels) + ' filmes e séries' : '';
+  };
+
+  /* Dados do catálogo carregado (comum à carga normal e à atualização em segundo plano). */
+  AppShell.prototype.applyCatalogResult = function (playlist, result, started) {
+    this.catalog = result.channels;
+    this.categories = result.categories;
+    this.xtream = result.xtream || null;
+    this.lazy = !!result.lazy;
+    this.liveCategories = result.liveCategories || [];
+    this.movieCategories = result.movieCategories || [];
+    this.seriesCategories = result.seriesCategories || [];
+    this.resetCategoryCache();
+    EP.CatalogService.clearSearchCache();
+    this.catalogVersion = (this.catalogVersion || 0) + 1;
+    this.catalogPlaylist = playlist;
+    this.catalogLoadedAt = new Date().getTime();
+    this.loadRecentTitles();
+    EP.Perf.recordSync('catalog', started, this.lazy ? this.allCategoryNames().length : (this.catalog || []).length);
+    EP.Perf.markReady();
+    var sample = this.xtream ? this.xtream.host : (this.catalog && this.catalog.length ? this.catalog[0].stream_url : '');
+    preconnect(sample);
+  };
+
+  /* Novidades para você (regra do Android): mostra na hora a última lista
+   * guardada desta lista Xtream e atualiza em segundo plano. */
+  var RECENT_KEY = 'elvanoq.recentTitles.';
+  /* A lista completa de filmes pode ter dezenas de MB e vem do mesmo servidor
+   * dos canais: baixá-la junto com o vídeo fazia o ao vivo engasgar. Por isso
+   * (1.2.2) a lista guardada vale 12 h e o download só começa com a TV parada
+   * fora do player e da TV ao Vivo por 20 s; se o vídeo abrir antes, espera. */
+  var RECENT_FRESH_MS = 12 * 60 * 60 * 1000, RECENT_IDLE_MS = 20000;
+  AppShell.prototype.loadRecentTitles = function () {
+    var self = this, xt = this.xtream, version = this.catalogVersion;
+    this.recentTitles = null;
+    if (this.recentTimer) { clearTimeout(this.recentTimer); this.recentTimer = null; }
+    if (!this.lazy || !xt) return;
+    var key = RECENT_KEY + xt.host + '|' + xt.username, savedAt = 0;
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(key) || 'null');
+      if (saved && saved.length) this.recentTitles = saved; // formato anterior: sem data
+      else if (saved && saved.items && saved.items.length) { this.recentTitles = saved.items; savedAt = Number(saved.at) || 0; }
+    } catch (_) {}
+    if (this.recentTitles && new Date().getTime() - savedAt < RECENT_FRESH_MS) return;
+    function busy() {
+      var hidden = typeof document.visibilityState === 'string' && document.visibilityState !== 'visible';
+      return hidden || self.playerView.isVisible() || self.selectedIndex === LIVE;
+    }
+    function attempt() {
+      self.recentTimer = null;
+      if (version !== self.catalogVersion) return;
+      if (busy()) { self.recentTimer = setTimeout(attempt, RECENT_IDLE_MS); return; }
+      EP.CatalogService.recentTitles(xt, self.movieCategories, self.seriesCategories).then(function (result) {
+        if (version !== self.catalogVersion || !result.ok || !result.items.length) return;
+        self.recentTitles = result.items;
+        try { window.localStorage.setItem(key, JSON.stringify({ at: new Date().getTime(), items: result.items })); } catch (_) {}
+        self.views[HOME].setRecentTitles(self.filterVisible(result.items));
+      });
+    }
+    this.recentTimer = setTimeout(attempt, RECENT_IDLE_MS);
+  };
+
+  /* Pré-conexão (1.1.7): DNS e conexão com o servidor dos vídeos prontos
+   * antes do primeiro play. A TV que não suporta simplesmente ignora. */
+  var preconnected = {};
+  function preconnect(url) {
+    var m = /^(https?:\/\/[^\/?#]+)/i.exec(String(url || ''));
+    if (!m || preconnected[m[1]] || m[1].toLowerCase() === (window.location.protocol + '//' + window.location.host).toLowerCase()) return;
+    preconnected[m[1]] = true;
+    var head = document.head || document.getElementsByTagName('head')[0];
+    if (!head) return;
+    var rels = ['dns-prefetch', 'preconnect'];
+    for (var i = 0; i < rels.length; i++) {
+      var link = document.createElement('link');
+      link.rel = rels[i]; link.href = m[1]; // sem crossorigin: o <video> usa o mesmo tipo de conexão
+      head.appendChild(link);
+    }
+  }
+  AppShell.preconnect = preconnect;
+
   AppShell.prototype.loadCatalog = function (playlist) {
-    var self = this;
+    var self = this, started = new Date().getTime();
     var token = this.catalogToken = {};
+    this.authenticated = false;
+    this.stopPlayback();
+    this.show(false);
+    this.app.setActivationVisible(true);
+    this.app.setTone('connecting');
+    this.app.status.textContent = 'Validando o acesso no servidor IPTV…';
     this.app.setLoading('Carregando catálogo da sua lista…');
+    if (this.app.welcomeView) this.app.welcomeView.setStep(2);
     EP.CatalogService.load(playlist).then(function (result) {
       if (token !== self.catalogToken) return;
       self.app.setLoading('');
-      self.catalog = result.channels;
-      self.categories = result.categories;
-      self.xtream = result.xtream || null;
-      self.lazy = !!result.lazy;
-      self.liveCategories = result.liveCategories || [];
-      self.movieCategories = result.movieCategories || [];
-      self.seriesCategories = result.seriesCategories || [];
-      self.resetCategoryCache();
-      EP.CatalogService.clearSearchCache();
-      self.catalogVersion = (self.catalogVersion || 0) + 1;
+      self.applyCatalogResult(playlist, result, started);
       EP.ListScope.set(EP.ListScope.idFor(playlist));
       migrateLegacyState(self.catalog);
       self.epg.configure(result.epg, function () { if (self.selectedIndex === LIVE) self.views[LIVE].setEpg(); });
       self.refreshCurrent(false);
+      if (self.app.licenseState === 'blocked' || self.app.licenseState === 'expired') return;
+      self.authenticated = true;
+      // Acesso por código: só fica salvo depois que a lista abriu de verdade.
+      if (playlist.origin === 'manual-code' && Portal.rememberCodeLogin) Portal.rememberCodeLogin();
+      self.app.setActivationVisible(false);
+      self.show(true);
+      if (self.app.welcomeView && self.app.welcomeView.active) self.app.welcomeView.finish(self.welcomeCounts());
       self.tryDeepLink();
       if (self.selectedIndex === SETTINGS) self.views[SETTINGS].setStatus(self.lazy ? 'Lista atualizada: ' + EP.formatNumber(self.allCategoryNames().length) + ' categorias.' : 'Lista atualizada: ' + EP.formatNumber(self.catalog.length) + ' itens.');
     }, function (error) {
       if (token !== self.catalogToken) return;
-      self.app.setLoading((error && error.message) || 'Catálogo indisponível.');
+      if (self.app.endWelcome) self.app.endWelcome();
+      self.authenticated = false;
+      self.show(false);
+      self.app.setActivationVisible(true);
+      self.app.setTone('error');
+      self.app.status.textContent = (error && error.message) || 'Não foi possível autenticar a lista.';
+      // A lista não abriu: janela com o motivo e o que fazer (canvas, tela 4).
+      self.app.openProblem({
+        message: (error && error.message) || 'Catálogo indisponível.',
+        onRetry: function () { self.loadCatalog(playlist); },
+        onEdit: function () { self.app.openServerCodeKeyboard(); }
+      });
     });
+  };
+
+  /* Atualização em segundo plano: sem tela de espera e sem redesenhar a seção
+   * aberta (o foco não se move). As seções pegam a lista nova na próxima vez
+   * que forem abertas; categorias já abertas são baixadas de novo. Se falhar,
+   * fica a lista atual e a próxima tentativa só depois de mais 6 h. */
+  AppShell.prototype.maybeRefreshCatalog = function () {
+    var self = this, playlist = this.catalogPlaylist, at = new Date().getTime();
+    if (!playlist || this.backgroundRefresh || document.hidden) return;
+    if (this.playerView.isVisible()) return;
+    if (at - Math.max(this.catalogLoadedAt || 0, this.refreshAttemptAt || 0) < CATALOG_FRESH_MS) return;
+    this.refreshAttemptAt = at;
+    this.backgroundRefresh = true;
+    var token = this.catalogToken;
+    EP.CatalogService.load(playlist).then(function (result) {
+      self.backgroundRefresh = false;
+      if (token !== self.catalogToken || self.catalogPlaylist !== playlist) return;
+      self.applyCatalogResult(playlist, result, at);
+      self.homeDirty = true;
+      if (self.selectedIndex === SETTINGS) self.views[SETTINGS].setStatus('Lista atualizada automaticamente.');
+    }, function () { self.backgroundRefresh = false; });
+  };
+
+  AppShell.prototype.scheduleCatalogRefresh = function () {
+    var self = this;
+    if (this.refreshTimer) clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(function () { self.refreshTimer = null; self.maybeRefreshCatalog(); }, 5000);
   };
 
   /* v0.4.0 guardava só ids em "elvanoq-lg-app-state-v2". Converte uma única vez. */
@@ -501,8 +658,15 @@
 
   /* ---------- reprodução ---------- */
   AppShell.prototype.startPlayback = function (content) {
-    var p = this.playerView;
-    this.views[LIVE].stopPreview();
+    var p = this.playerView, live = this.views[LIVE];
+    if (!content.requestedAt) content.requestedAt = new Date().getTime();
+    // Da prévia para a tela cheia: o player fica com o <video> da prévia.
+    // Arquivos de versões diferentes no cache da TV (1 h): só troca se os dois lados suportam.
+    var handed = content.adoptPreview && live.releasePreview && p.swapVideo && live.setPreviewElement ? live.releasePreview() : null;
+    if (handed) {
+      var old = p.swapVideo(handed.video);
+      if (old) { live.setPreviewElement(old); content.adoptedUrl = handed.url; } else live.stopPreview();
+    } else live.stopPreview();
     this.views[HOME].setActive(false); // carrossel parado atrás do vídeo (troca imagens grandes a cada 8 s)
     p.play(content);
     Portal.ensurePlayable().then(function (ok) {
@@ -518,14 +682,18 @@
     if (item.type === 'series' && !item.stream_url) { this.openCatalogItem(item); return; }
     if (!item.stream_url) return;
     this.clearEpisodeQueue();
-    this.startPlayback({ streamUrl: item.stream_url, id: item.id, title: EP.displayTitle(item.title), category: item.category, resumePosition: resume || 0, persistEnabled: true, skipIntroEnd: 0, nextEpisode: null, liveQueue: [], saved: savedRef(item) });
+    this.startPlayback({ streamUrl: item.stream_url, id: item.id, title: EP.displayTitle(item.title), category: item.category, resumePosition: resume || 0, persistEnabled: true, skipIntroEnd: 0, nextEpisode: null, liveQueue: [], saved: savedRef(item), cover: item.backdrop || item.logo || '' });
   };
 
-  AppShell.prototype.playLiveItem = function (item, channels, index) {
+  AppShell.prototype.playLiveItem = function (item, channels, index, adoptPreview, triedSources) {
     if (!item || !item.stream_url) return;
     var self = this;
     this.clearEpisodeQueue();
-    var content = { streamUrl: item.stream_url, id: item.id, title: EP.displayTitle(item.title), category: item.category, resumePosition: 0, persistEnabled: false, skipIntroEnd: 0, nextEpisode: null, liveQueue: channels, liveIndex: index, liveGuide: this.epg.guideFor(item), logo: item.logo };
+    var content = { adoptPreview: !!adoptPreview, streamUrl: item.stream_url, id: item.id, title: EP.displayTitle(item.title), category: item.category, resumePosition: 0, persistEnabled: false, skipIntroEnd: 0, nextEpisode: null, liveQueue: channels, liveIndex: index, liveGuide: this.epg.guideFor(item), logo: item.logo };
+    // Fontes do mesmo canal (EP.ChannelGroups): a linha da lista as carrega.
+    var row = channels && channels[index];
+    content.sources = item.sources || (row && EP.ChannelGroups.matches(row, item.id) ? row.sources : null) || null;
+    content.triedSources = triedSources || {};
     this.startPlayback(content);
     if (!content.liveGuide.now) this.epg.request(item, function () { if (self.playerView.content === content) self.playerView.setLiveGuide(self.epg.guideFor(item)); });
     var state = LS.load();
@@ -541,7 +709,7 @@
     var favorite = LS.isFavorite(item.id);
     this.app.openList({
       title: EP.displayTitle(item.title), subtitle: 'Opções do canal',
-      items: [{ label: favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos', action: 'favorite' }, { label: 'Rever programas', meta: 'Até ' + item.archive_days + (item.archive_days === 1 ? ' dia' : ' dias'), action: 'catchup' }],
+      items: [{ label: favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos', action: 'favorite' }].concat(item.archive_days > 0 ? [{ label: 'Rever programas', meta: 'Até ' + item.archive_days + (item.archive_days === 1 ? ' dia' : ' dias'), action: 'catchup' }] : []),
       onSelect: function (index, entry) {
         if (entry.action === 'favorite') { self.app.dialog.close(); live.toggleFavorite(); }
         else self.openCatchupList(item);
@@ -552,10 +720,10 @@
   AppShell.prototype.openCatchupList = function (item) {
     var self = this;
     var dialog = this.app.openList({ title: 'Rever programas', subtitle: EP.displayTitle(item.title), items: [], loading: true });
-    var dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    var dayNames = EP.I18n.shortDays();
     function when(p) {
       var d = new Date(p.start), today = new Date(), yesterday = new Date(today.getTime() - 86400000);
-      var day = d.toDateString() === today.toDateString() ? 'Hoje' : d.toDateString() === yesterday.toDateString() ? 'Ontem' : dayNames[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+      var day = d.toDateString() === today.toDateString() ? EP.tr('Hoje') : d.toDateString() === yesterday.toDateString() ? EP.tr('Ontem') : dayNames[d.getDay()] + ' ' + (EP.I18n.language() === 'en' ? (d.getMonth() + 1) + '/' + d.getDate() : d.getDate() + '/' + (d.getMonth() + 1));
       return day + '   ' + EP.clockText(d).time + ' – ' + EP.clockText(new Date(p.stop)).time;
     }
     this.epg.archive(item, function (result) {
@@ -579,7 +747,8 @@
     this.startPlayback({
       streamUrl: ep.url, id: ep.id, title: ep.title, category: ep.category, resumePosition: LS.resumePositionFor(ep), persistEnabled: true,
       skipIntroEnd: ep.introEnd || 0, nextEpisode: queue[this.episodeQueueIndex + 1] || null, liveQueue: [],
-      saved: episodeRef(ep, this.detailView.item)
+      saved: episodeRef(ep, this.detailView.item),
+      cover: ep.image || (this.detailView.item && (this.detailView.item.backdrop || this.detailView.item.logo)) || ''
     });
   };
 
@@ -629,7 +798,7 @@
         var chrome = /Chrome\/(\d+)/.exec(ua), vidaa = EP.isVidaa ? EP.isVidaa() : false, model = EP.vidaaModel ? EP.vidaaModel() : '';
         var lists = { live: self.categoryList('live').length, movies: self.categoryList('movies').length, series: self.categoryList('series').length };
         return {
-          app: EP.VERSION, engine: (vidaa ? 'VIDAA • ' + (model ? model + ' • ' : '') : '') + (chrome ? 'Chrome ' + chrome[1] : 'navegador web'),
+          app: EP.VERSION, engine: (vidaa ? 'VIDAA • ' + (model ? model + ' • ' : '') : 'VIDAA / Media Station X • ') + (chrome ? 'Chrome ' + chrome[1] : 'navegador web'),
           screen: window.innerWidth + '×' + window.innerHeight, device: info.code || 'Não gerado',
           list: self.catalog ? (self.lazy ? 'Xtream (sob demanda)' : (self.xtream ? 'Xtream' : 'M3U')) : 'Nenhuma',
           source: info.listLabel,
@@ -654,7 +823,14 @@
         EP.Http.get(EP.PlaylistRules.buildXtreamApiUrl(x.host, x.username, x.password, '', {}), 12000).then(function (r) {
           tested.server = r.status >= 200 && r.status < 300 ? 'Respondeu • ' + (Date.now() - t1) + ' ms' : 'Erro ' + r.status;
           finish();
-        }, function () { tested.server = 'Não respondeu'; finish(); });
+        }, function (error) {
+          // Sem resposta: diz se é bloqueio, endereço errado, servidor fora do ar ou sem internet.
+          EP.ConnectionDiagnosis.explain(x.host, error).then(function () {
+            var last = EP.ConnectionDiagnosis.last();
+            tested.server = 'Não respondeu' + (last ? ' • ' + EP.ConnectionDiagnosis.label(last.verdict) : '');
+            finish();
+          });
+        });
       }
     };
   };
