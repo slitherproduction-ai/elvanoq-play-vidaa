@@ -47,7 +47,7 @@ O vídeo **não** passa pelo relay: a TV toca direto do servidor da lista.
 ## Publicação
 - **Worker:** cada push na `main` publica sozinho (Actions → **Deploy VIDAA Worker**; também dá para rodar manualmente). Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PORTAL_KEY`.
 - Confira `https://vidaa.elvanoqplay.app/msx/start.json` (deve apontar para `http://vidaa.elvanoqplay.com/msx/launch.json`) e `http://vidaa.elvanoqplay.com/health`.
-- **Portal:** a plataforma `vidaa` existe no banco e no `portal-control` desde 11/11/2026 (`portal/`). A telemetria (`tv-telemetry`) precisa aceitar `vidaa` na lista de plataformas.
+- **Portal:** a plataforma `vidaa` existe no banco e no `portal-control` desde 11/11/2026 (`portal/`). Ficou suspensa por um tempo; reativada em 28/11/2026 (`portal-control` v63, sem o bloqueio de `VD-`/`vidaa`) e `tv-telemetry` v6 aceita `platform: "vidaa"`.
 - **Loja VIDAA:** por parceria (https://www.vidaa.com/partners/); materiais em `store/`.
 
 ## Testes
