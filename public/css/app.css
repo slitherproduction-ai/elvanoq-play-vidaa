@@ -526,3 +526,5 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .cw-card { position: absolute; }
 .poster.cw-art { border-radius: 14px; }
 .poster.cw-art::after { display: none; }
+
+.heart-outline svg path, .heart-outline svg { fill: none !important; stroke: currentColor; stroke-width: 2px; }
