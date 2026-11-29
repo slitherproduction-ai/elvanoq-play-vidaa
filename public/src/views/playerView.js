@@ -795,10 +795,15 @@
     var t = forward ? 'scale(-1,1) translate(-24,0)' : '';
     return '<span class="icon" style="width:30px;height:30px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="' + t + '"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4.5h4.5"/></g></svg></span>';
   }
-  var PILL_W = { 3: 160, 4: 196, 5: 210 };
+  // Canvas: "Áudio e legendas", "1x" (filmes) ou coração (ao vivo) e Fonte.
+  var PILL_W = { 3: 268, 4: 120, 5: 210 };
+  var SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+  function pillWidth(view, k) { return k === 4 && view.liveNoSeek() ? 64 : PILL_W[k]; }
 
   PlayerView.prototype.controlOrder = function () {
-    var order = this.liveNoSeek() ? [3, 4] : [1, 0, 2, 3, 4];
+    // Canvas: ao vivo "Áudio e legendas", Fonte e coração; filmes com "1x".
+    if (this.liveNoSeek()) return this.hasSources() ? [3, 5, 4] : [3, 4];
+    var order = [1, 0, 2, 3, 4];
     if (this.hasSources()) order.push(5);
     return order;
   };
@@ -835,16 +840,18 @@
       this.controlLabels[0].innerHTML = SKIP_SVG(false); this.controlLabels[2].innerHTML = SKIP_SVG(true);
       if (!this.controlLabels[1].querySelector || !this.controlLabels[1].querySelector('.icon')) this.setPlayControl(this.playState && this.playState !== 'Tentar' ? this.playState : 'Pausar');
     } else { S.setButton(this.controlLabels[0], '', '−10s'); S.setButton(this.controlLabels[2], '', '+10s'); }
-    S.setButton(this.controlLabels[3], 'audio', 'Áudio');
-    S.setButton(this.controlLabels[4], 'subtitles', 'Legendas');
+    S.setButton(this.controlLabels[3], 'subtitles', 'Áudio e legendas');
+    if (live) S.setButton(this.controlLabels[4], 'heart', '');
+    else S.setButton(this.controlLabels[4], 'speed', this.speedLabel());
+    S.toggle(this.controlLabels[4], 'fav-on', live && LS.isFavorite(this.content && this.content.id));
     // A dica de teclas antiga não existe no canvas.
     if (this.controls) this.controls.style.visibility = 'hidden';
     // Direita: Áudio, Legendas e (ao vivo com fontes) Fonte, alinhados à margem.
-    var right = [3, 4].concat(this.hasSources() ? [5] : []), x = RIGHT_EDGE, pillY = live ? rowY : rowY + 6;
+    var right = live ? [3].concat(this.hasSources() ? [5] : []).concat([4]) : [3, 4].concat(this.hasSources() ? [5] : []), x = RIGHT_EDGE, pillY = live ? rowY : rowY + 6;
     for (i = right.length - 1; i >= 0; i--) {
       var k = right[i], el = this.controlLabels[k];
-      x -= PILL_W[k];
-      el.style.width = PILL_W[k] + 'px'; el.style.height = PILL_H + 'px';
+      x -= pillWidth(this, k);
+      el.style.width = pillWidth(this, k) + 'px'; el.style.height = PILL_H + 'px';
       S.move(el, x, pillY);
       if (k === 5) {
         // A lista de qualidade abre logo acima do botão Fonte.
@@ -883,8 +890,59 @@
     return 0;
   };
 
+  /* Painel de opções acima do botão: 'source' (qualidade), 'tracks' (áudio e
+   * legendas) ou 'speed' (velocidade). Mesmo visual da lista de qualidade. */
+  PlayerView.prototype.speedLabel = function () {
+    var r = (this.video && this.video.playbackRate) || 1;
+    return String(r).replace('.', ',') + 'x';
+  };
+
+  PlayerView.prototype.optionRows = function (mode) {
+    var v = this.video, rows = [], i;
+    if (mode === 'speed') {
+      var rate = v.playbackRate || 1;
+      for (i = 0; i < SPEEDS.length; i++) rows.push({ label: String(SPEEDS[i]).replace('.', ',') + 'x', current: Math.abs(SPEEDS[i] - rate) < 0.01, value: SPEEDS[i] });
+      return rows;
+    }
+    var a = audioTracks(v);
+    if (a && a.length > 1) for (i = 0; i < a.length; i++) rows.push({ label: 'Áudio · ' + trackName(a[i], i), current: !!a[i].enabled, kind: 'audio', index: i });
+    var t = textTracks(v), showing = -1;
+    for (i = 0; i < t.length; i++) if (t[i].mode === 'showing') showing = i;
+    if (t.length) {
+      rows.push({ label: 'Legendas · Desativadas', current: showing < 0, kind: 'text', index: -1 });
+      for (i = 0; i < t.length; i++) rows.push({ label: 'Legendas · ' + trackName(t[i], i), current: i === showing, kind: 'text', index: i });
+    }
+    return rows;
+  };
+
+  PlayerView.prototype.openOptionPanel = function (mode) {
+    var rows = this.optionRows(mode);
+    if (!rows.length) { this.hint.textContent = 'Não há outras faixas de áudio nem legendas neste stream.'; this.showOsd(); return; }
+    this.panelMode = mode;
+    this.optionList = rows;
+    this.sourcePanelOpen = true;
+    this.sourceFocus = 0;
+    for (var i = 0; i < rows.length; i++) if (rows[i].current) this.sourceFocus = i;
+    this.placeOptionPanel(mode === 'speed' ? 4 : 3);
+    this.renderSourcePanel();
+    S.show(this.sourcePanel, true);
+    this.showOsd();
+    this.osdTimer.stop();
+  };
+
+  /* Põe o painel acima do botão que o abriu (a Fonte usa a posição do layout). */
+  PlayerView.prototype.placeOptionPanel = function (k) {
+    var el = this.controlLabels[k];
+    if (!el || !this.sourcePanelBox) return;
+    var left = parseInt(el.style.left, 10) || 0, w = pillWidth(this, k), top = parseInt(el.style.top, 10) || 958;
+    this.sourcePanelBox.style.left = Math.min(1839 - 400, Math.max(81, left + w - 400)) + 'px';
+    if (this.sourcePanelArrow) S.move(this.sourcePanelArrow, left + w / 2 - 14, top - 28);
+  };
+
   PlayerView.prototype.openSourcePanel = function () {
     if (!this.hasSources()) return;
+    this.panelMode = 'source';
+    this.layoutControls();
     this.sourcePanelOpen = true;
     this.sourceFocus = this.sourceIndex();
     this.renderSourcePanel();
@@ -897,25 +955,28 @@
   PlayerView.prototype.closeSourcePanel = function () {
     if (!this.sourcePanelOpen) return;
     this.sourcePanelOpen = false;
+    this.panelMode = 'source';
     S.show(this.sourcePanel, false);
     this.refreshControlsHint();
   };
 
   PlayerView.prototype.moveSourceFocus = function (delta) {
-    var n = this.content.sources.length;
+    var n = this.panelMode && this.panelMode !== 'source' ? this.optionList.length : this.content.sources.length;
     this.sourceFocus = Math.max(0, Math.min(n - 1, this.sourceFocus + delta));
     this.renderSourcePanel();
   };
 
   /* Até 7 linhas visíveis; a janela acompanha o foco em listas maiores. */
   PlayerView.prototype.renderSourcePanel = function () {
-    var self = this, sources = this.content.sources, labels = EP.ChannelGroups.sourceLabels(sources);
-    var current = this.sourceIndex(), max = 7, count = Math.min(max, sources.length);
+    var self = this, options = this.panelMode && this.panelMode !== 'source' ? this.optionList : null;
+    var sources = options || this.content.sources, labels = options ? options.map(function (o) { return o.label; }) : EP.ChannelGroups.sourceLabels(sources);
+    var current = options ? -1 : this.sourceIndex(), max = 7, count = Math.min(max, sources.length);
+    if (options) for (var c = 0; c < options.length; c++) if (options[c].current) current = c;
     var start = Math.max(0, Math.min(this.sourceFocus - 3, sources.length - count));
     var box = this.sourcePanelBox;
     box.innerHTML = '';
     var title = document.createElement('div');
-    title.className = 'sp-title'; title.textContent = 'Qualidade';
+    title.className = 'sp-title'; title.textContent = this.panelMode === 'tracks' ? 'Áudio e legendas' : this.panelMode === 'speed' ? 'Velocidade' : 'Qualidade';
     box.appendChild(title);
     for (var i = start; i < start + count; i++) {
       var row = document.createElement('div');
@@ -934,12 +995,37 @@
   };
 
   PlayerView.prototype.pickSource = function () {
+    if (this.panelMode && this.panelMode !== 'source') { this.pickOption(); return; }
     var index = this.sourceFocus, sources = this.content.sources;
     this.closeSourcePanel();
     if (index === this.sourceIndex()) { this.showOsd(); return; }
     // Troca pedida pelo usuário: o foco fica no botão Fonte ao abrir a nova fonte.
     this.keepSourceFocus = true;
     this.events.emit('sourceRequested', { item: sources[index], tried: {} });
+  };
+
+  PlayerView.prototype.pickOption = function () {
+    var row = this.optionList[this.sourceFocus], v = this.video, i;
+    this.closeSourcePanel();
+    if (row) {
+      if (this.panelMode === 'speed') {
+        try { v.playbackRate = row.value; } catch (_) {}
+        this.hint.textContent = 'Velocidade ' + row.label + '.';
+      } else if (row.kind === 'audio') {
+        var a = audioTracks(v);
+        if (a) for (i = 0; i < a.length; i++) a[i].enabled = i === row.index;
+        this.hint.textContent = 'Faixa de áudio atualizada.';
+      } else {
+        var t = textTracks(v);
+        for (i = 0; i < t.length; i++) t[i].mode = i === row.index ? 'showing' : 'disabled';
+        this.subtitlesDisabled = row.index < 0;
+        this.hint.textContent = this.subtitlesDisabled ? 'Legendas desativadas.' : 'Legenda atualizada.';
+      }
+    }
+    this.panelMode = 'source';
+    this.refreshTrackStatus();
+    this.layoutControls();
+    this.showOsd();
   };
 
   PlayerView.prototype.updateControlFocus = function () {
@@ -970,10 +1056,20 @@
     if (c === 0) this.seekBy(-10);
     else if (c === 1) this.togglePlayPause('play');
     else if (c === 2) this.seekBy(10);
-    else if (c === 3) this.cycleAudioTrack();
-    else if (c === 4) this.cycleSubtitleTrack();
+    else if (c === 3) { this.openOptionPanel('tracks'); return; }
+    else if (c === 4) {
+      if (this.liveNoSeek()) { this.toggleFavoriteFromPill(); }
+      else { this.openOptionPanel('speed'); return; }
+    }
     else if (c === 5) { this.openSourcePanel(); return; }
     this.showOsd();
+  };
+
+  /* Ao vivo: o coração da faixa de botões favorita o canal (igual à tecla de opções). */
+  PlayerView.prototype.toggleFavoriteFromPill = function () {
+    this.events.emit('favoriteRequested', { id: this.content.id, title: this.content.title, category: this.content.category });
+    this.hint.textContent = LS.isFavorite(this.content.id) ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.';
+    this.layoutControls();
   };
 
   PlayerView.prototype.togglePlayPause = function (key) {
