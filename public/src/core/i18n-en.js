@@ -3,6 +3,13 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "Termina às": "Ends at",
+    "Recomendados para você": "Recommended for you",
+    "{0} min · Assistido": "{0} min · Watched",
+    "{0} min · Restam {1} min": "{0} min · {1} min left",
+    "· restam {0} min": "· {0} min left",
+    "{0} temporada": "{0} season",
+    "Continuar T{0} E{1}": "Continue S{0} E{1}",
     "Voltar · Lista de canais": "Back · Channel list",
     "A seguir · {0}": "Up next · {0}",
     "Termina às {0} · −{1}": "Ends at {0} · −{1}",

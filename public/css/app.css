@@ -541,3 +541,8 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .timeline { height: 6px; border-radius: 3px; background: rgba(238, 242, 248, 0.16); }
 .timeline.focused { height: 6px !important; margin-top: 0; background: rgba(238, 242, 248, 0.22); }
 .timeline-knob { background: #eef2f8; box-shadow: none; }
+
+/* Detalhes (canvas): cartão de episódio em foco com contorno azul afastado. */
+.poster.ep-card.focused, .sg-grid.focused .poster.ep-card.focused { box-shadow: 0 0 0 4px #080b11, 0 0 0 7px #7fb2ff; transform: none; }
+.poster.ep-card::after { display: none; }
+.btn.hero-btn { overflow: hidden; }
