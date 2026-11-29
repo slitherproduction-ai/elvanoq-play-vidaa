@@ -21,15 +21,18 @@
   }
   var S = EP.Stage, LS = EP.LocalState, P = EP.Parental, G = EP.EpgRules;
   // Medidas do canvas AoVivoTV (1324×745 × 1,45): categorias 64–383, canais 435–1015, prévia 1073–1856.
-  var ROWS = 12, ROW_Y = 177, STRIDE = 60, CH_STRIDE = 69, SEARCH_Y = 104, SEARCH_H = 58;
-  var CAT_X = 64, CAT_W = 319, CH_X = 435, CH_W = 580, PV_X = 1073, PV_W = 783, PV_H = 440, GUIDE_Y = 668;
+  // Colunas mais largas e letra 18 (pedido de 29/11): nomes inteiros, mais linhas
+  // por tela e logo menor. Prévia 16:9 de 626×352 à direita.
+  var ROWS = 15, ROW_Y = 177, STRIDE = 52, CH_STRIDE = 56, SEARCH_Y = 104, SEARCH_H = 58;
+  var CAT_X = 64, CAT_W = 360, CH_X = 476, CH_W = 700, PV_X = 1230, PV_W = 626, PV_H = 352, GUIDE_Y = 580;
+  var PV_DY = 440 - PV_H;
   var PREVIEW_RELEASE_MS = 1200;
   var FIXED = { 'Todas': true, 'Favoritos': true };
 
   function lower(value) { return EP.lower(EP.text(value)); }
 
   /* Campo de busca desenhado no palco (o teclado real é o EP.KeyboardDialog). */
-  var PREVIEW_CSS = 'left:1073px;top:104px;width:783px;height:440px;border-radius:17px';
+  var PREVIEW_CSS = 'left:1230px;top:104px;width:626px;height:352px;border-radius:17px';
 
   function searchField(root, x, w, placeholder, onClick) {
     var box = S.el(root, { x: x, y: SEARCH_Y, w: w, h: SEARCH_H, css: 'border-radius:14px;background:#10151F;border:1.5px solid rgba(238,242,248,0.10);box-sizing:border-box' });
@@ -46,9 +49,9 @@
     el.style.top = top + 'px';
     if (!el.textContent) return;
     el.style.height = 'auto';
-    var two = el.offsetHeight > 30;
-    el.style.height = '52px';
-    if (two) el.style.top = (top - 13) + 'px';
+    var two = el.offsetHeight > 26;
+    el.style.height = '44px';
+    if (two) el.style.top = (top - 11) + 'px';
   }
 
   function initialsOf(name) {
@@ -74,32 +77,32 @@
     this.clock = S.label(root, { x: 1556, y: 40, w: 300, h: 32, size: 24, weight: 600, align: 'right' });
     this.clockTimer = setInterval(function () { self.updateClock(); }, 15000);
     this.updateClock();
-    S.el(root, { x: 409, y: SEARCH_Y, w: 1, h: 925, css: 'background:rgba(238,242,248,0.10)' });
-    S.el(root, { x: 1041, y: SEARCH_Y, w: 1, h: 925, css: 'background:rgba(238,242,248,0.10)' });
+    S.el(root, { x: CAT_X + CAT_W + 26, y: SEARCH_Y, w: 1, h: 925, css: 'background:rgba(238,242,248,0.10)' });
+    S.el(root, { x: CH_X + CH_W + 26, y: SEARCH_Y, w: 1, h: 925, css: 'background:rgba(238,242,248,0.10)' });
 
-    this.categoryFocus = S.el(root, { x: CAT_X, y: ROW_Y, w: CAT_W, h: 60, visible: false, css: 'border-radius:13px;background:rgba(238,242,248,0.10);box-shadow:inset 0 0 0 2px rgba(238,242,248,0.55)' });
-    this.categoryMarker = S.el(root, { x: CAT_X, y: ROW_Y + 17, w: 4, h: 26, visible: false, css: 'border-radius:2px;background:#EEF2F8' });
+    this.categoryFocus = S.el(root, { x: CAT_X, y: ROW_Y, w: CAT_W, h: 50, visible: false, css: 'border-radius:13px;background:rgba(238,242,248,0.10);box-shadow:inset 0 0 0 2px rgba(238,242,248,0.55)' });
+    this.categoryMarker = S.el(root, { x: CAT_X, y: ROW_Y + 13, w: 4, h: 24, visible: false, css: 'border-radius:2px;background:#EEF2F8' });
     this.channelsTitle = S.label(root, { x: 0, y: 0, w: 1, h: 1, visible: false });
     this.channelsCount = S.label(root, { x: CH_X + CH_W - 180, y: SEARCH_Y + 14, w: 165, h: 30, text: '', size: 20, align: 'right', color: '0x8C97A8FF' });
     this.categorySearch = searchField(root, CAT_X, CAT_W, 'Pesquisar categoria', function () { self.focusSearch('categories'); self.events.emit('searchRequested', { column: 'categories' }); });
     this.channelSearch = searchField(root, CH_X, CH_W, 'Buscar canal ou número', function () { self.focusSearch('channels'); self.events.emit('searchRequested', { column: 'channels' }); });
     root.appendChild(this.channelsCount);
-    this.channelFocus = S.el(root, { x: CH_X, y: ROW_Y, w: CH_W, h: 66, css: 'border-radius:13px;background:rgba(238,242,248,0.10)' });
+    this.channelFocus = S.el(root, { x: CH_X, y: ROW_Y, w: CH_W, h: 54, css: 'border-radius:13px;background:rgba(238,242,248,0.10)' });
     this.catLabels = []; this.chLabels = []; this.logos = []; this.hearts = []; this.sourceLabels = []; this.numbers = []; this.catCounts = []; this.initials = [];
     for (var i = 0; i < ROWS; i++) {
       var y = ROW_Y + i * STRIDE, cy = ROW_Y + i * CH_STRIDE;
       // Nomes longos quebram em até 2 linhas (antes cortavam com "…").
-      var cat = S.label(root, { x: CAT_X + 20, y: y + 17, w: CAT_W - 90, h: 52, size: 22, lineHeight: 26, lines: 2, color: '0xB8C1CEFF' });
-      var count = S.label(root, { x: CAT_X + CAT_W - 70, y: y + 17, w: 60, h: 26, size: 20, weight: 500, align: 'right', color: '0x6B7585FF' });
-      var initials = S.el(root, { x: CH_X + 14, y: cy + 3, w: 60, h: 60, visible: false, css: 'border-radius:14px;background:#E9EDF3;color:#0B1220;font-size:14px;font-weight:800;line-height:60px;text-align:center;letter-spacing:-0.02em' });
-      var logo = S.poster(root, { x: CH_X + 14, y: cy + 3, w: 60, h: 60, mode: 'fit' });
-      logo.style.borderRadius = '14px'; logo.style.backgroundColor = '#E9EDF3';
-      var num = S.label(root, { x: CH_X + 88, y: cy + 20, w: 50, h: 26, size: 20, color: '0x8C97A8FF' });
-      var heart = S.el(root, { x: CH_X + CH_W - 40, y: cy + 21, w: 24, h: 24, visible: false, css: 'color:#ff5a5f' });
-      heart.appendChild(EP.icon('heart', 24));
-      var ch = S.label(root, { x: CH_X + 146, y: cy + 20, w: CH_W - 160, h: 52, size: 22, lineHeight: 26, lines: 2, weight: 600 });
+      var cat = S.label(root, { x: CAT_X + 20, y: y + 14, w: CAT_W - 84, h: 44, size: 18, lineHeight: 22, lines: 2, color: '0xB8C1CEFF' });
+      var count = S.label(root, { x: CAT_X + CAT_W - 62, y: y + 14, w: 52, h: 22, size: 16, weight: 500, align: 'right', color: '0x6B7585FF' });
+      var initials = S.el(root, { x: CH_X + 12, y: cy + 7, w: 40, h: 40, visible: false, css: 'border-radius:10px;background:#E9EDF3;color:#0B1220;font-size:11px;font-weight:800;line-height:40px;text-align:center;letter-spacing:-0.02em' });
+      var logo = S.poster(root, { x: CH_X + 12, y: cy + 7, w: 40, h: 40, mode: 'fit' });
+      logo.style.borderRadius = '10px'; logo.style.backgroundColor = '#E9EDF3';
+      var num = S.label(root, { x: CH_X + 64, y: cy + 16, w: 44, h: 22, size: 16, color: '0x8C97A8FF' });
+      var heart = S.el(root, { x: CH_X + CH_W - 36, y: cy + 17, w: 20, h: 20, visible: false, css: 'color:#ff5a5f' });
+      heart.appendChild(EP.icon('heart', 20));
+      var ch = S.label(root, { x: CH_X + 112, y: cy + 16, w: CH_W - 160, h: 44, size: 18, lineHeight: 22, lines: 2, weight: 600 });
       // "N fontes": qualidades do mesmo canal numa linha (EP.ChannelGroups).
-      var sources = S.label(root, { x: CH_X + CH_W - 152, y: cy + 20, w: 100, h: 26, size: 20, align: 'right', color: '0x8C97A8FF', visible: false });
+      var sources = S.label(root, { x: CH_X + CH_W - 140, y: cy + 16, w: 92, h: 22, size: 16, align: 'right', color: '0x8C97A8FF', visible: false });
       (function (row) {
         cat.addEventListener('click', function () { self.focusColumn = 'categories'; self.moveCategory(self.categoryOffset + row - self.selectedCategoryIndex); self.updateFocus(); });
         ch.addEventListener('click', function () {
@@ -120,18 +123,18 @@
     this.preview.setAttribute('playsinline', '');
     this.preview.style.cssText = PREVIEW_CSS;
     root.appendChild(this.preview);
-    this.previewIcon = S.el(root, { x: PV_X + 351, y: SEARCH_Y + 180, w: 80, h: 80, css: 'color:rgba(238,242,248,0.35)' });
+    this.previewIcon = S.el(root, { x: PV_X + PV_W / 2 - 40, y: SEARCH_Y + PV_H / 2 - 40, w: 80, h: 80, css: 'color:rgba(238,242,248,0.35)' });
     this.previewIcon.appendChild(EP.icon('live', 80));
     this.liveBadge = S.el(root, { x: PV_X + 17, y: SEARCH_Y + 17, w: 112, h: 32, visible: false, css: 'border-radius:10px;background:rgba(8,11,17,0.7);color:#EEF2F8;font-size:19px;font-weight:700;line-height:32px;text-align:center' });
     this.liveBadge.innerHTML = '<span style="display:inline-block;width:9px;height:9px;border-radius:5px;background:#ff5a5f;margin-right:9px;vertical-align:1px"></span>Ao vivo';
-    this.previewTitle = S.label(root, { x: PV_X, y: 564, h: 44, text: 'Selecione um canal', size: 32, weight: 700, css: 'width:auto;max-width:560px' });
-    this.previewMeta = S.label(root, { x: PV_X + 300, y: 576, w: 300, h: 26, size: 20, color: '0x8C97A8FF' });
-    this.previewHint = S.label(root, { x: PV_X, y: 891, w: PV_W, h: 28, text: '→ prévia · OK tela cheia · ' + EP.OPTIONS_LABEL + ' favorito', size: 20, color: '0x7C8797FF' });
+    this.previewTitle = S.label(root, { x: PV_X, y: 564 - PV_DY, h: 40, text: 'Selecione um canal', size: 28, weight: 700, css: 'width:auto;max-width:440px' });
+    this.previewMeta = S.label(root, { x: PV_X + 300, y: 574 - PV_DY, w: 300, h: 26, size: 18, color: '0x8C97A8FF' });
+    this.previewHint = S.label(root, { x: PV_X, y: 891 - PV_DY, w: PV_W, h: 28, text: '→ prévia · OK tela cheia · ' + EP.OPTIONS_LABEL + ' favorito', size: 20, color: '0x7C8797FF' });
 
-    this.epgStart = S.label(root, { x: PV_X, y: 620, w: 80, h: 26, size: 20, color: '0x8C97A8FF' });
-    this.epgTrack = S.el(root, { x: PV_X + 90, y: 632, w: PV_W - 180, h: 3, css: 'background:rgba(238,242,248,0.12)' });
-    this.epgProgress = S.el(root, { x: PV_X + 90, y: 632, w: 0, h: 3, css: 'background:#eef2f8' });
-    this.epgEnd = S.label(root, { x: PV_X + PV_W - 80, y: 620, w: 80, h: 26, size: 20, align: 'right', color: '0x8C97A8FF' });
+    this.epgStart = S.label(root, { x: PV_X, y: 620 - PV_DY, w: 80, h: 26, size: 20, color: '0x8C97A8FF' });
+    this.epgTrack = S.el(root, { x: PV_X + 90, y: 632 - PV_DY, w: PV_W - 180, h: 3, css: 'background:rgba(238,242,248,0.12)' });
+    this.epgProgress = S.el(root, { x: PV_X + 90, y: 632 - PV_DY, w: 0, h: 3, css: 'background:#eef2f8' });
+    this.epgEnd = S.label(root, { x: PV_X + PV_W - 80, y: 620 - PV_DY, w: 80, h: 26, size: 20, align: 'right', color: '0x8C97A8FF' });
     this.epgNow = S.label(root, { x: PV_X, y: GUIDE_Y + 12, w: PV_W, h: 64, text: 'Carregando guia…', size: 22, lineHeight: 32, lines: 2, color: '0xB8C1CEFF' });
     this.epgNext = S.label(root, { x: PV_X, y: GUIDE_Y + 80, w: PV_W, h: 1, visible: false });
     this.guideRows = [];
@@ -282,7 +285,7 @@
         continue;
       }
       this.catLabels[i].textContent = ci < this.categories.length ? this.categories[ci] : '';
-      fitTwoLines(this.catLabels[i], ROW_Y + i * STRIDE + 17);
+      fitTwoLines(this.catLabels[i], ROW_Y + i * STRIDE + 14);
       this.catCounts[i].textContent = ci < this.categories.length ? this.categoryCount(ci) : '';
       this.catLabels[i].style.color = ci === this.selectedCategoryIndex ? '#eef2f8' : '#b8c1ce';
       this.catLabels[i].style.fontWeight = ci === this.selectedCategoryIndex ? '600' : '400';
@@ -311,11 +314,11 @@
       this.chLabels[i].textContent = ch ? EP.displayTitle(ch.group_title || ch.title) : '';
       var many = !!(ch && ch.sources);
       var fav = !!ch && this.isRowFavorite(ch);
-      this.chLabels[i].style.width = (CH_W - 160 - (many ? 110 : 0) - 34) + 'px';
-      fitTwoLines(this.chLabels[i], ROW_Y + i * CH_STRIDE + 20);
+      this.chLabels[i].style.width = (CH_W - 112 - (many ? 150 : 44)) + 'px';
+      fitTwoLines(this.chLabels[i], ROW_Y + i * CH_STRIDE + 16);
       this.numbers[i].textContent = ch ? String(ch.num || (this.channelOffset + i + 1)) : '';
       this.sourceLabels[i].textContent = many ? ch.sources.length + ' fontes' : '';
-      this.sourceLabels[i].style.left = (CH_X + CH_W - 152) + 'px';
+      this.sourceLabels[i].style.left = (CH_X + CH_W - 140) + 'px';
       S.show(this.sourceLabels[i], many);
       // Canvas: coração cheio nos favoritos e só o contorno nos demais.
       S.show(this.hearts[i], !!ch);
@@ -497,7 +500,7 @@
     var catRow = this.selectedCategoryIndex - this.categoryOffset;
     S.move(this.categoryFocus, CAT_X, ROW_Y + Math.max(0, Math.min(ROWS - 1, catRow)) * STRIDE);
     S.show(this.categoryMarker, !inSearch && catRow >= 0 && catRow < ROWS);
-    S.move(this.categoryMarker, CAT_X, ROW_Y + Math.max(0, Math.min(ROWS - 1, catRow)) * STRIDE + 17);
+    S.move(this.categoryMarker, CAT_X, ROW_Y + Math.max(0, Math.min(ROWS - 1, catRow)) * STRIDE + 13);
     S.move(this.channelFocus, CH_X, ROW_Y + Math.max(0, Math.min(ROWS - 1, this.selectedIndex - this.channelOffset)) * CH_STRIDE);
     for (var i = 0; i < ROWS; i++) {
       var catSelected = !inSearch && this.categoryOffset + i === this.selectedCategoryIndex && this.focusColumn === 'categories' && this.hasFocus;
@@ -512,7 +515,7 @@
     this.previewTitle.textContent = EP.displayTitle(selected.group_title || selected.title);
     var number = selected.num || (this.selectedIndex + 1), src = selected.sources && selected.sources.length > 1 ? selected.sources : null;
     this.previewMeta.textContent = String(number) + (src ? ' · ' + src.length + ' fontes' : '');
-    this.previewMeta.style.left = (PV_X + Math.min(560, this.previewTitle.offsetWidth || 400) + 14) + 'px';
+    this.previewMeta.style.left = (PV_X + Math.min(440, this.previewTitle.offsetWidth || 400) + 14) + 'px';
     if (!this.previewing) this.previewHint.textContent = '→ prévia · OK tela cheia · → de novo: ' + (selected.archive_days > 0 ? 'favoritar e rever' : 'favoritar');
     var guide = this.epg.guideFor(selected);
     if (guide.now) {
