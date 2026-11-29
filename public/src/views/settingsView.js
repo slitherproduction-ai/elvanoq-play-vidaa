@@ -24,50 +24,113 @@
   EP.premiumPage = premiumPage;
   EP.premiumGroupLabel = groupLabel;
 
-  var ROW_STEP = 66; // onze linhas (com DNS seguro) acima do rodapé
-  var ROWS = [
-    { group: 'Lista', id: 'sync', title: 'Sincronizar lista', sub: 'Busca no Portal a lista salva para esta TV', icon: 'refresh', detail: 'Atualiza a lista cadastrada no Portal ELVANOQ Play para esta TV. Use depois de trocar ou editar a lista no celular.' },
-    { group: 'Lista', id: 'code', title: 'Entrar com código do servidor', sub: 'Código, usuário e senha do seu servidor', icon: 'key', detail: 'Conecta uma lista pelo código do servidor recebido no Portal. Usuário e senha ficam só na memória desta sessão.' },
-    { group: 'Conteúdo', id: 'parental', title: 'Controle parental', sub: 'PIN, conteúdo adulto e bloqueios', icon: 'lock', detail: 'Crie um PIN e escolha as categorias e títulos protegidos. Categorias adultas são protegidas automaticamente.' },
-    { group: 'Conteúdo', id: 'categories', title: 'Categorias visíveis', sub: 'Mostrar ou ocultar categorias desta lista', icon: 'grid', detail: 'Oculte categorias que você não usa. Elas somem das listas de categorias, de "Todos" e das grades. Vale só para a lista ativa.' },
-    { group: 'Conteúdo', id: 'format', title: 'Formato do ao vivo', sub: 'OK alterna entre Automático, HLS e TS', icon: 'live', detail: 'No Automático, a TV lembra o formato que abriu nesta lista (HLS ou TS) e começa por ele nas próximas vezes e no zapping. Uma escolha manual sempre vence.' },
-    { group: 'Conteúdo', id: 'join', title: 'Juntar qualidades', sub: 'OK liga ou desliga', icon: 'tv', detail: 'FHD, HD e SD do mesmo canal numa linha só, com o botão Fonte no player. Desligue se algum canal for agrupado errado: cada canal da lista volta a ter a sua linha.' },
-    { group: 'Conteúdo', id: 'dns', title: 'DNS seguro', sub: 'OK alterna entre Automático, Google, Cloudflare e Desligado', icon: 'globe', detail: 'Usado quando a sua internet não encontra o servidor da lista. Só pergunta o endereço do servidor; a conexão continua saindo desta TV.' },
-    { group: 'Sistema', id: 'language', title: 'Idioma', sub: 'Português, English ou Automático', icon: 'language', detail: 'Muda os textos do app. O áudio e as legendas dos vídeos continuam os da sua lista.' },
-    { group: 'Sistema', id: 'account', title: 'Conta', sub: 'Excluir o login desta TV', icon: 'key', detail: 'Apaga os dados de acesso desta TV e volta para a tela de login.' },
-    { group: 'Sistema', id: 'diagnostics', title: 'Diagnóstico', sub: 'Versão, lista, reprodução e conexão', icon: 'info', detail: 'Mostra o estado do aplicativo e testa a conexão com o Portal e com o servidor da lista. Nenhum endereço, usuário ou senha aparece aqui.' },
-    { group: 'Sistema', id: 'about', title: 'Sobre', sub: 'Versão, novidades e privacidade', icon: 'sparkles', detail: 'Informações sobre o ELVANOQ Play para TVs VIDAA.' }
+  /* Ajustes — redesign autoral (canvas AjustesAutoralTV / ReproducaoTV × 1,45):
+   * menu à esquerda (Listas, Reprodução, Controle parental, Categorias
+   * visíveis, Idioma, Diagnóstico, Sobre o aplicativo) e o conteúdo à direita.
+   * ▲▼ menu · ▶ conteúdo · OK escolher · Voltar volta ao menu (e depois à Início). */
+  var RAIL = [
+    { id: 'lists', title: 'Listas', icon: 'grid' },
+    { id: 'playback', title: 'Reprodução', icon: 'play' },
+    { id: 'parental', title: 'Controle parental', icon: 'lock' },
+    { id: 'categories', title: 'Categorias visíveis', icon: 'grid' },
+    { id: 'language', title: 'Idioma', icon: 'language' },
+    { id: 'diagnostics', title: 'Diagnóstico', icon: 'info' },
+    { id: 'about', title: 'Sobre o aplicativo', icon: 'sparkles' }
   ];
+  // Compatibilidade: ids antigos que outras partes ainda usam.
+  var ROWS = RAIL;
+  var CX = 490, RIGHT = 1856;
+
+  function el(parent, opts) { return S.el(parent, opts); }
 
   function SettingsView(parent, provider) {
     var self = this;
     this.events = new EP.Emitter();
     this.provider = provider || {};
     this.root = S.group(parent, { className: 'layer' });
-    var page = premiumPage(this.root, 'Ajustes', 'Lista, conteúdo e sistema desta TV');
-    this.hub = page.root;
-    this.deviceInfo = S.label(this.hub, { x: 944, y: 124, w: 912, h: 28, size: 20, align: 'right', color: '0xB8C1CEFF' });
-    this.rows = [];
-    var y = 176, lastGroup = '';
-    for (var i = 0; i < ROWS.length; i++) {
-      var def = ROWS[i];
-      if (def.group !== lastGroup) { groupLabel(this.hub, 72, y, def.group); y += 30; lastGroup = def.group; }
-      var row = S.el(this.hub, { x: 64, y: y, w: 1100, h: ROW_STEP - 4, className: 'premium-row settings-row' });
-      row.innerHTML = '<span class="pr-icon">' + EP.iconSvg(def.icon) + '</span><span class="pr-text"><span class="pr-title"></span><span class="pr-sub"></span></span><span class="pr-meta"></span><span class="pr-chev">' + EP.iconSvg('chevronRight') + '</span>';
-      row.querySelector('.pr-title').textContent = def.title;
-      row.querySelector('.pr-sub').textContent = def.sub;
-      (function (index) { row.addEventListener('click', function () { self.selected = index; self.render(); self.activate(); }); }(i));
-      this.rows.push(row);
-      y += ROW_STEP;
-      if (i + 1 < ROWS.length && ROWS[i + 1].group !== def.group) y += 10;
+    var hub = this.hub = S.group(this.root, { className: 'layer' });
+    S.rect(hub, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
+    el(hub, { x: 420, y: 0, w: 1, h: 1080, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(hub, { x: 64, y: 56, w: 340, h: 46, text: 'Ajustes', size: 38, weight: 700, css: 'letter-spacing:-0.02em' });
+    this.railItems = [];
+    for (var i = 0; i < RAIL.length; i++) {
+      var item = el(hub, { x: 64, y: 140 + i * 66, w: 320, h: 60, className: 'set-rail' });
+      item.innerHTML = '<span class="icon-slot">' + EP.iconSvg(RAIL[i].icon) + '</span><span class="rail-text"></span>';
+      item.querySelector('.rail-text').textContent = RAIL[i].title;
+      (function (index) { item.addEventListener('click', function () { self.selected = index; self.zone = 'rail'; self.render(); self.activate(); }); }(i));
+      this.railItems.push(item);
     }
-    S.el(this.hub, { x: 1204, y: 210, w: 652, h: 640, className: 'premium-card' });
-    this.detailIcon = S.el(this.hub, { x: 1252, y: 254, w: 64, h: 64, className: 'pr-bigicon' });
-    this.detailTitle = S.label(this.hub, { x: 1252, y: 344, w: 556, h: 44, size: 32, weight: 700 });
-    this.detailText = S.label(this.hub, { x: 1252, y: 400, w: 556, h: 200, size: 22, lineHeight: 34, lines: 6, color: '0xB8C1CEFF' });
-    this.detailValue = S.label(this.hub, { x: 1252, y: 640, w: 556, h: 34, size: 22, weight: 600, color: '0x7FB2FFFF' });
-    this.status = S.label(this.hub, { x: 1252, y: 760, w: 556, h: 64, size: 20, lineHeight: 30, lines: 2, color: '0x8C97A8FF' });
-    S.label(this.hub, { x: 64, y: 1020, w: 1100, h: 26, text: '↑/↓ escolher   •   OK abrir   •   VERDE sincronizar   •   AMARELO código do servidor   •   Voltar Início', size: 18, color: '0x7C8797FF' });
+    S.label(hub, { x: 64, y: 1010, w: 340, h: 26, size: 20, color: '0x8C97A8FF', text: 'ELVANOQ Play ' + EP.VERSION });
+    this.deviceInfo = S.label(hub, { x: 0, y: 0, w: 1, h: 1, visible: false });
+
+    // ----- Listas -----
+    var lists = this.listsPanel = S.group(hub, { className: 'layer' });
+    S.label(lists, { x: CX, y: 64, w: 600, h: 26, text: 'Lista em uso', size: 20, color: '0x8C97A8FF' });
+    this.avatar = el(lists, { x: CX, y: 104, w: 64, h: 64, css: 'border-radius:14px;background:#1A1F29;color:#EEF2F8;font-size:30px;font-weight:700;line-height:64px;text-align:center' });
+    this.listName = S.label(lists, { x: CX + 88, y: 106, w: 560, h: 36, size: 28, weight: 600 });
+    this.listOrigin = S.label(lists, { x: CX + 88, y: 142, w: 560, h: 28, size: 21, color: '0x8C97A8FF' });
+    this.listStatus = el(lists, { x: CX, y: 196, w: 640, h: 30, css: 'font-size:21px;color:#B8C1CE;white-space:nowrap' });
+    this.listButtons = [];
+    var bl = ['Atualizar lista', 'Entrar com código', 'Sair da conta'];
+    for (i = 0; i < 3; i++) {
+      var b = S.button(lists, { x: CX, y: 244, h: 60, variant: (i === 0 ? 'primary ' : '') + 'hero-btn set-btn' + (i === 2 ? ' danger-text' : ''), label: bl[i] });
+      (function (index) { b.addEventListener('click', function () { self.zone = 'content'; self.contentIndex = index; self.render(); self.activateContent(); }); }(i));
+      this.listButtons.push(b);
+    }
+    el(lists, { x: 1198, y: 58, w: 658, h: 1, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(lists, { x: 1198, y: 88, w: 640, h: 26, text: 'Suas listas', size: 20, color: '0x8C97A8FF' });
+    this.yourList = S.label(lists, { x: 1198, y: 136, w: 560, h: 30, size: 22, weight: 600 });
+    this.yourListSub = S.label(lists, { x: 1198, y: 168, w: 560, h: 26, size: 20, color: '0x8C97A8FF' });
+    this.yourCheck = el(lists, { x: 1814, y: 152, w: 26, h: 26, css: 'color:#7FB2FF' });
+    this.yourCheck.appendChild(EP.icon('checkThin', 26));
+    el(lists, { x: 1198, y: 208, w: 658, h: 1, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(lists, { x: 1198, y: 236, w: 640, h: 30, text: '+  Entrar com código do servidor', size: 22, weight: 500, color: '0x7FB2FFFF' });
+    S.label(lists, { x: CX, y: 410, w: 900, h: 26, text: '▲▼ menu · ▶ conteúdo · OK escolher', size: 20, color: '0x8C97A8FF' });
+
+    // ----- Reprodução -----
+    var play = this.playPanel = S.group(hub, { className: 'layer', visible: false });
+    S.label(play, { x: CX, y: 58, w: 1000, h: 46, text: 'Reprodução', size: 34, weight: 700 });
+    S.label(play, { x: CX, y: 106, w: 1000, h: 26, text: 'Como o player se comporta em canais, filmes e séries', size: 20, color: '0x8C97A8FF' });
+    S.label(play, { x: CX, y: 160, w: 600, h: 26, text: 'Reprodução', size: 20, color: '0x8C97A8FF' });
+    S.label(play, { x: CX, y: 392 + (EP.AVPlayVideo ? 80 : 0), w: 600, h: 26, text: 'Conexão', size: 20, color: '0x8C97A8FF' });
+    this.playRows = [];
+    var defs = [
+      { id: 'format', title: 'Formato ao vivo', sub: 'OK alterna entre Automático, HLS e TS', y: 190 },
+      { id: 'join', title: 'Juntar qualidades', sub: 'FHD, HD e SD do mesmo canal numa linha, com o botão Fonte', y: 270 },
+      { id: 'dns', title: 'DNS seguro', sub: 'Se a internet não encontrar o servidor, a TV descobre o endereço pelo Google, pela Cloudflare ou pelo Portal', y: 422 }
+    ];
+    defs = defs.filter(function (d) { return !!d; });
+    var shift = EP.AVPlayVideo ? 80 : 0;
+    for (i = 0; i < defs.length; i++) {
+      var d = defs[i];
+      if (d.id === 'dns') d.y += shift;
+      var row = el(play, { x: CX - 20, y: d.y, w: RIGHT - CX + 40, h: 74, className: 'set-row' });
+      S.label(row, { x: 20, y: 10, w: 1100, h: 30, size: 22, weight: 600, text: d.title });
+      S.label(row, { x: 20, y: 40, w: 1100, h: 26, size: 19, color: '0x8C97A8FF', text: d.sub });
+      var value = S.label(row, { x: RIGHT - CX - 240, y: 0, w: 240, h: 74, size: 22, weight: 500, align: 'right', valign: 'center' });
+      var toggle = el(row, { x: RIGHT - CX - 22, y: 22, w: 46, h: 28, visible: false, className: 'set-switch' });
+      if (d.id !== 'dns') el(play, { x: CX, y: d.y + 76, w: RIGHT - CX, h: 1, css: 'background:rgba(238,242,248,0.07)' });
+      (function (index) { row.addEventListener('click', function () { self.zone = 'content'; self.contentIndex = index; self.render(); self.activateContent(); }); }(i));
+      this.playRows.push({ id: d.id, row: row, value: value, toggle: toggle });
+    }
+    this.dnsChips = [];
+    var modes = ['auto', 'google', 'cloudflare', 'off'], cx = CX;
+    for (i = 0; i < modes.length; i++) {
+      var chip = el(play, { x: cx, y: 512 + (EP.AVPlayVideo ? 80 : 0), h: 50, className: 'set-chip', text: (EP.Dns ? EP.Dns.LABELS[modes[i]] : modes[i]) });
+      var cw = [158, 116, 148, 144][i];
+      chip.style.width = cw + 'px'; chip.style.webkitJustifyContent = 'center'; chip.style.justifyContent = 'center';
+      this.dnsChips.push({ mode: modes[i], node: chip });
+      cx += cw + 12;
+    }
+
+    // ----- Demais itens: descrição + OK abrir -----
+    var other = this.otherPanel = S.group(hub, { className: 'layer', visible: false });
+    this.otherTitle = S.label(other, { x: CX, y: 58, w: 1300, h: 46, size: 34, weight: 700 });
+    this.otherText = S.label(other, { x: CX, y: 118, w: 1100, h: 100, size: 22, lineHeight: 32, lines: 3, color: '0xB8C1CEFF' });
+    this.otherValue = S.label(other, { x: CX, y: 230, w: 1100, h: 30, size: 22, weight: 500 });
+    S.label(other, { x: CX, y: 290, w: 900, h: 26, text: 'OK abrir · ◀ menu', size: 20, color: '0x8C97A8FF' });
+
+    this.status = S.label(hub, { x: CX, y: 1010, w: 1360, h: 28, size: 20, color: '0x8C97A8FF' });
 
     this.parental = new EP.ParentalView(this.root);
     this.categories = new EP.CategoriesView(this.root);
@@ -78,9 +141,17 @@
     this.categories.events.on('changed', function () { self.events.emit('visibilityChanged'); self.render(); });
     this.pages = { parental: this.parental, categories: this.categories, diagnostics: this.diagnostics, performance: this.performance, about: this.about };
     this.page = '';
-    this.selected = 0; this.hasFocus = false;
+    this.selected = 0; this.zone = 'rail'; this.contentIndex = 0; this.hasFocus = false;
     this.showPage('');
   }
+
+  var DETAILS = {
+    parental: ['Controle parental', 'Crie um PIN e escolha as categorias e títulos protegidos. Categorias adultas são protegidas automaticamente.'],
+    categories: ['Categorias visíveis', 'Oculte categorias que você não usa. Elas somem de Ao vivo, Filmes e Séries; nada é apagado da lista.'],
+    language: ['Idioma', 'Muda os textos do app. O áudio e as legendas dos vídeos continuam os da lista.'],
+    diagnostics: ['Diagnóstico', 'Versão, lista, reprodução e conexão. Teste a conexão com o Portal e com o servidor.'],
+    about: ['Sobre o aplicativo', 'Versão, novidades e privacidade.']
+  };
 
   SettingsView.prototype.show = function (visible) { S.show(this.root, visible); if (visible) { this.showPage(''); this.render(); } };
   SettingsView.prototype.isVisible = function () { return S.isVisible(this.root); };
@@ -92,7 +163,6 @@
   };
   SettingsView.prototype.setInfo = function (info) {
     this.info = info || {};
-    this.deviceInfo.textContent = info && info.code ? 'TV ' + info.code + '   •   Chave ' + info.key + '   •   Licença ' + EP.lower(info.licenseLabel) : '';
     this.parental.setInfo(info);
     this.render();
   };
@@ -122,63 +192,105 @@
     if (id === 'dns') return EP.Dns ? EP.Dns.LABELS[EP.Dns.mode()] || 'Automático' : 'Automático';
     if (id === 'about') return 'Versão ' + EP.VERSION;
     if (id === 'language') { var lp = EP.I18n.preference(); return lp === 'en' ? 'English' : lp === 'pt' ? 'Português (Brasil)' : 'Automático'; }
-    if (id === 'diagnostics') return '';
     return '';
+  };
+
+  SettingsView.prototype.contentCount = function () {
+    var id = RAIL[this.selected].id;
+    return id === 'lists' ? this.listButtons.length : id === 'playback' ? this.playRows.length : 0;
   };
 
   SettingsView.prototype.render = function () {
     if (this.page) return;
-    for (var i = 0; i < this.rows.length; i++) {
-      this.rows[i].querySelector('.pr-meta').textContent = this.value(ROWS[i].id);
-      S.toggle(this.rows[i], 'focused', this.hasFocus && i === this.selected);
+    var f = this.hasFocus, id = RAIL[this.selected].id, i;
+    for (i = 0; i < this.railItems.length; i++) {
+      S.toggle(this.railItems[i], 'current', i === this.selected);
+      S.toggle(this.railItems[i], 'focused', f && this.zone === 'rail' && i === this.selected);
     }
-    var def = ROWS[this.selected];
-    this.detailIcon.innerHTML = EP.iconSvg(def.icon);
-    this.detailTitle.textContent = def.title;
-    this.detailText.textContent = def.detail;
-    this.detailValue.textContent = this.value(def.id);
+    S.show(this.listsPanel, id === 'lists');
+    S.show(this.playPanel, id === 'playback');
+    S.show(this.otherPanel, id !== 'lists' && id !== 'playback');
+    var info = this.info || {}, name = info.name || 'Minha lista';
+    // Listas
+    this.avatar.textContent = name.charAt(0).toUpperCase();
+    this.listName.textContent = name;
+    this.listOrigin.textContent = info.listLabel === 'Código do servidor' ? 'Acesso por código do servidor · Xtream' : 'Recebida do Portal';
+    var ok = info.licenseTone !== 'warning';
+    this.listStatus.innerHTML = '<span style="display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:10px;vertical-align:2px;background:' + (ok ? '#5EE0A8' : '#E8B44C') + '"></span>';
+    var lic = document.createElement('span'); lic.style.cssText = 'color:#EEF2F8;font-weight:500;margin-right:22px'; lic.textContent = info.licenseLabel || '';
+    this.listStatus.appendChild(lic);
+    if (info.code) this.listStatus.appendChild(document.createTextNode('Código desta TV ' + info.code));
+    this.yourList.textContent = name;
+    this.yourListSub.textContent = 'Em uso · ' + (info.listLabel === 'Código do servidor' ? 'Código do servidor' : 'Recebida do Portal');
+    var x = 490;
+    for (i = 0; i < this.listButtons.length; i++) {
+      var b = this.listButtons[i];
+      b.style.left = x + 'px';
+      x += (b.offsetWidth || ((b.textContent || '').length * 13 + 58)) + 14;
+      S.focus(b, f && this.zone === 'content' && id === 'lists' && i === this.contentIndex);
+    }
+    // Reprodução
+    for (i = 0; i < this.playRows.length; i++) {
+      var r = this.playRows[i];
+      var isToggle = r.id === 'join';
+      r.value.textContent = isToggle ? '' : this.value(r.id);
+      S.show(r.toggle, isToggle);
+      if (isToggle) S.toggle(r.toggle, 'on', EP.ChannelGroups.enabled());
+      S.toggle(r.row, 'focused', f && this.zone === 'content' && id === 'playback' && i === this.contentIndex);
+    }
+    var mode = EP.Dns ? EP.Dns.mode() : 'auto';
+    for (i = 0; i < this.dnsChips.length; i++) S.toggle(this.dnsChips[i].node, 'selected', this.dnsChips[i].mode === mode);
+    // Demais
+    var det = DETAILS[id];
+    if (det) { this.otherTitle.textContent = det[0]; this.otherText.textContent = det[1]; this.otherValue.textContent = this.value(id); }
   };
 
+  /* OK no menu: Listas/Reprodução entram no conteúdo; o resto abre a página. */
   SettingsView.prototype.activate = function () {
-    var id = ROWS[this.selected].id;
-    if (id === 'account') { this.events.emit('action', 'account'); return; }
+    var id = RAIL[this.selected].id;
+    if (id === 'lists' || id === 'playback') { this.zone = 'content'; this.contentIndex = 0; this.render(); return; }
     if (id === 'language') { this.events.emit('action', 'language'); return; }
-    if (id === 'sync') { this.setStatus('Buscando a lista salva no Portal…'); this.events.emit('action', 'sync'); return; }
-    if (id === 'code') { this.events.emit('action', 'code'); return; }
-    if (id === 'join') {
+    this.showPage(id);
+  };
+
+  SettingsView.prototype.activateContent = function () {
+    var id = RAIL[this.selected].id;
+    if (id === 'lists') {
+      var action = ['sync', 'code', 'account'][this.contentIndex];
+      if (action === 'sync') this.setStatus('Buscando a lista salva no Portal…');
+      this.events.emit('action', action);
+      return;
+    }
+    var row = this.playRows[this.contentIndex].id;
+    if (row === 'join') {
       var on = !EP.ChannelGroups.enabled();
       EP.ChannelGroups.setEnabled(on);
       this.status.textContent = on ? 'Qualidades do mesmo canal numa linha.' : 'Cada canal da lista numa linha.';
       this.events.emit('visibilityChanged');
-      this.render();
-      return;
-    }
-    if (id === 'dns') {
-      if (!EP.Dns) return;
-      var dnsModes = ['auto', 'google', 'cloudflare', 'off'], dnsNext = dnsModes[(dnsModes.indexOf(EP.Dns.mode()) + 1) % dnsModes.length];
-      EP.Dns.setMode(dnsNext);
-      this.status.textContent = 'DNS seguro: ' + EP.Dns.LABELS[dnsNext] + '.';
-      this.render();
-      return;
-    }
-    if (id === 'format') {
+    } else if (row === 'format') {
       var modes = EP.LiveFormat.MODES, next = modes[(modes.indexOf(EP.LiveFormat.mode()) + 1) % modes.length];
       EP.LiveFormat.setMode(next);
       this.status.textContent = 'Formato do ao vivo: ' + EP.LiveFormat.LABELS[next] + '.';
-      this.render();
-      return;
+    } else if (row === 'dns' && EP.Dns) {
+      var dnsModes = ['auto', 'google', 'cloudflare', 'off'], dnsNext = dnsModes[(dnsModes.indexOf(EP.Dns.mode()) + 1) % dnsModes.length];
+      EP.Dns.setMode(dnsNext);
+      this.status.textContent = 'DNS seguro: ' + EP.Dns.LABELS[dnsNext] + '.';
     }
-    this.showPage(id);
+    this.render();
   };
 
   SettingsView.prototype.handleBack = function () {
-    if (!this.page) return false;
+    if (!this.page) {
+      if (this.zone === 'content') { this.zone = 'rail'; this.render(); return true; }
+      return false;
+    }
     var page = this.pages[this.page];
     if (page.handleBack && page.handleBack()) return true;
     var from = this.page;
     if (from === 'performance') { this.showPage('diagnostics'); return true; }
     this.showPage('');
-    for (var i = 0; i < ROWS.length; i++) if (ROWS[i].id === from) this.selected = i;
+    for (var i = 0; i < RAIL.length; i++) if (RAIL[i].id === from) this.selected = i;
+    this.zone = 'rail';
     this.render();
     return true;
   };
@@ -187,9 +299,19 @@
     if (key === 'green') { this.setStatus('Buscando a lista salva no Portal…'); this.events.emit('action', 'sync'); return true; }
     if (key === 'yellow') { this.events.emit('action', 'code'); return true; }
     if (this.page) return this.pages[this.page].handleKey(key);
-    if (key === 'down' && this.selected < ROWS.length - 1) { this.selected++; this.render(); return true; }
-    if (key === 'up' && this.selected > 0) { this.selected--; this.render(); return true; }
-    if (key === 'OK') { this.activate(); return true; }
+    var id = RAIL[this.selected].id;
+    if (this.zone === 'rail') {
+      if (key === 'down' && this.selected < RAIL.length - 1) { this.selected++; this.contentIndex = 0; this.render(); return true; }
+      if (key === 'up' && this.selected > 0) { this.selected--; this.contentIndex = 0; this.render(); return true; }
+      if (key === 'right' && this.contentCount()) { this.zone = 'content'; this.contentIndex = 0; this.render(); return true; }
+      if (key === 'OK') { this.activate(); return true; }
+      return true;
+    }
+    var n = this.contentCount(), horizontal = id === 'lists';
+    if (key === (horizontal ? 'right' : 'down') && this.contentIndex < n - 1) { this.contentIndex++; this.render(); return true; }
+    if (key === (horizontal ? 'left' : 'up') && this.contentIndex > 0) { this.contentIndex--; this.render(); return true; }
+    if (key === 'left') { this.zone = 'rail'; this.render(); return true; }
+    if (key === 'OK') { this.activateContent(); return true; }
     return true;
   };
 
