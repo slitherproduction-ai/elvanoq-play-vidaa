@@ -284,6 +284,7 @@
 
   /* ---------- Sobre ---------- */
   var NEWS = [
+    'Player ao vivo: OK em Fonte abre a lista de qualidades, e o foco continua no botão depois da troca.',
     'Abra também pelo Media Station X: digite vidaa.elvanoqplay.app no MSX da sua TV VIDAA, igual à LG e à Samsung.',
     'DNS seguro: se a sua internet não encontrar o servidor da lista, a TV descobre o endereço pelo Google, pela Cloudflare ou pelo Portal e conecta mesmo assim.',
     'Quem entra pelo código do servidor não precisa digitar de novo: o Bem-vindo de volta entra sozinho na lista.',

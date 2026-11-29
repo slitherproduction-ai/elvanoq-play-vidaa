@@ -31,14 +31,14 @@ function appOrigin(url, env) {
 /* A versão no endereço faz a TV baixar o ícone de novo quando ele muda
  * (a imagem fica 1 h em cache com o mesmo endereço). */
 function iconUrl(origin, env) {
-  return origin + '/images/elvanoq-app-icon-512.png?v=' + encodeURIComponent(env.APP_VERSION || '1.2.12');
+  return origin + '/images/elvanoq-app-icon-512.png?v=' + encodeURIComponent(env.APP_VERSION || '1.2.13');
 }
 
 function startJson(url, env) {
   const origin = appOrigin(url, env);
   return {
     name: 'ELVANOQ Play',
-    version: env.APP_VERSION || '1.2.12',
+    version: env.APP_VERSION || '1.2.13',
     parameter: 'content:' + origin + '/msx/launch.json',
     welcome: 'none',
     launcher: { image: iconUrl(origin, env), color: 'msx-black-soft' }
@@ -47,7 +47,7 @@ function startJson(url, env) {
 
 function launchJson(url, env) {
   const origin = appOrigin(url, env);
-  const action = 'link:' + origin + '/?v=' + encodeURIComponent(env.APP_VERSION || '1.2.12');
+  const action = 'link:' + origin + '/?v=' + encodeURIComponent(env.APP_VERSION || '1.2.13');
   const page = {
     type: 'pages',
     headline: 'ELVANOQ Play',
@@ -186,7 +186,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
-    if (path === '/health') return json({ ok: true, app: 'elvanoq-play-msx', version: env.APP_VERSION || '1.2.12' });
+    if (path === '/health') return json({ ok: true, app: 'elvanoq-play-msx', version: env.APP_VERSION || '1.2.13' });
     if (path === '/msx/start.json') return json(startJson(url, env), 200, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=300' });
     if (path === '/msx/launch.json') return json(launchJson(url, env), 200, { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=300' });
     if (path === '/api/portal') {
