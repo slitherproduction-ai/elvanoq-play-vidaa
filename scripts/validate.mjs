@@ -33,7 +33,7 @@ for (const script of scripts) {
 for (const asset of ['images/elvanoq-wordmark-white.png', 'images/elvanoq-login-tv-backdrop.jpg', 'images/elvanoq-mark.png', 'images/splash.jpg', 'fonts/Inter-Regular.woff', 'fonts/Inter-Medium.woff', 'fonts/Inter-SemiBold.woff', 'fonts/Inter-Bold.woff']) requireFile('public/' + asset);
 
 // Testes de regras
-for (const test of ['tests/home-rails.test.cjs', 'tests/playlist-sync.test.cjs', 'tests/epg-and-stream.test.cjs', 'tests/v110-features.test.cjs', 'tests/player-watchdog.test.cjs', 'tests/live-search.test.cjs', 'tests/v113-features.test.cjs', 'tests/open-timeout.test.cjs', 'tests/v117-features.test.cjs', 'tests/open-speed.test.cjs', 'tests/recent-titles.test.cjs', 'tests/recent-defer.test.cjs', 'tests/sources-clock.test.cjs', 'tests/telemetry.test.cjs', 'tests/welcome-back.test.cjs']) {
+for (const test of ['tests/home-rails.test.cjs', 'tests/playlist-sync.test.cjs', 'tests/epg-and-stream.test.cjs', 'tests/v110-features.test.cjs', 'tests/player-watchdog.test.cjs', 'tests/live-search.test.cjs', 'tests/v113-features.test.cjs', 'tests/open-timeout.test.cjs', 'tests/v117-features.test.cjs', 'tests/open-speed.test.cjs', 'tests/recent-titles.test.cjs', 'tests/recent-defer.test.cjs', 'tests/sources-clock.test.cjs', 'tests/telemetry.test.cjs', 'tests/welcome-back.test.cjs', 'tests/login-contract.test.cjs']) {
   const result = spawnSync(process.execPath, [resolve(root, test)], { encoding: 'utf8' });
   if (result.status !== 0) errors.push(test + ' falhou:\n' + (result.stderr || result.stdout).trim());
 }
