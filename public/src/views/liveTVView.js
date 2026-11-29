@@ -10,6 +10,15 @@
  */
 (function (EP) {
   'use strict';
+  /* Programa atual em destaque (redesign autoral): "Agora" em vermelho antes do título. */
+  function setNowLabel(node, text) {
+    node.textContent = '';
+    var tag = document.createElement('span');
+    tag.style.cssText = 'color:#ff5a5f;font-weight:600;margin-right:12px';
+    tag.textContent = 'Agora';
+    node.appendChild(tag);
+    node.appendChild(document.createTextNode(text));
+  }
   var S = EP.Stage, LS = EP.LocalState, P = EP.Parental, G = EP.EpgRules;
   var ROWS = 13, ROW_Y = 300, STRIDE = 52, SEARCH_Y = 232, SEARCH_H = 54;
   var PREVIEW_RELEASE_MS = 1200;
@@ -19,10 +28,10 @@
 
   /* Campo de busca desenhado no palco (o teclado real é o EP.KeyboardDialog). */
   function searchField(root, x, w, placeholder, onClick) {
-    var box = S.el(root, { x: x, y: SEARCH_Y, w: w, h: SEARCH_H, css: 'border-radius:14px;background:#070B14;border:2px solid rgba(190,220,255,.16);box-sizing:border-box' });
-    var icon = S.el(root, { x: x + 18, y: SEARCH_Y + 15, w: 24, h: 24, css: 'color:#63728A' });
+    var box = S.el(root, { x: x, y: SEARCH_Y, w: w, h: SEARCH_H, css: 'border-radius:14px;background:#080B11;border:2px solid rgba(190,220,255,.16);box-sizing:border-box' });
+    var icon = S.el(root, { x: x + 18, y: SEARCH_Y + 15, w: 24, h: 24, css: 'color:#7C8797' });
     icon.appendChild(EP.icon('search', 24));
-    var text = S.label(root, { x: x + 54, y: SEARCH_Y + 12, w: w - 72, h: 30, text: placeholder, size: 21, color: '0x63728AFF' });
+    var text = S.label(root, { x: x + 54, y: SEARCH_Y + 12, w: w - 72, h: 30, text: placeholder, size: 21, color: '0x7C8797FF' });
     box.addEventListener('click', onClick); text.addEventListener('click', onClick); icon.addEventListener('click', onClick);
     return { box: box, icon: icon, text: text, placeholder: placeholder };
   }
@@ -32,29 +41,29 @@
     var self = this;
     this.events = new EP.Emitter();
     this.epg = epg;
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B14FF' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     S.label(root, { x: 64, y: 64, w: 700, h: 52, text: 'TV ao Vivo', size: 40, weight: 700, css: 'letter-spacing:-0.02em' });
-    this.subtitle = S.label(root, { x: 64, y: 118, w: 900, h: 28, text: 'Categorias e canais da sua lista   •   Suba até o campo para pesquisar', size: 20, color: '0x8894A8FF' });
+    this.subtitle = S.label(root, { x: 64, y: 118, w: 900, h: 28, text: 'Categorias e canais da sua lista   •   Suba até o campo para pesquisar', size: 20, color: '0x8C97A8FF' });
 
-    S.el(root, { x: 64, y: 176, w: 450, h: 830, className: 'panel', css: 'background:#0d1422' });
-    S.label(root, { x: 92, y: 196, w: 300, h: 26, text: 'CATEGORIAS', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.08em' });
-    this.categoryFocus = S.el(root, { x: 76, y: ROW_Y, w: 426, h: 46, visible: false, css: 'border-radius:12px;background:#147dff;box-shadow:0 0 0 3px #00d7ff' });
-    S.el(root, { x: 534, y: 176, w: 690, h: 830, className: 'panel', css: 'background:#0d1422' });
-    this.channelsTitle = S.label(root, { x: 562, y: 196, w: 300, h: 26, text: 'CANAIS', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.08em' });
-    this.channelsCount = S.label(root, { x: 862, y: 196, w: 340, h: 26, text: '', size: 18, weight: 600, align: 'right', color: '0x8894A8FF' });
+    S.el(root, { x: 64, y: 176, w: 450, h: 830, className: 'panel', css: 'background:#10151f' });
+    S.label(root, { x: 92, y: 196, w: 300, h: 26, text: 'Categorias', size: 20, weight: 500, color: '0x8C97A8FF' });
+    this.categoryFocus = S.el(root, { x: 76, y: ROW_Y, w: 426, h: 46, visible: false, css: 'border-radius:12px;background:rgba(238,242,248,0.10);box-shadow:inset 0 0 0 2px rgba(238,242,248,0.55)' });
+    S.el(root, { x: 534, y: 176, w: 690, h: 830, className: 'panel', css: 'background:#10151f' });
+    this.channelsTitle = S.label(root, { x: 562, y: 196, w: 300, h: 26, text: 'Canais', size: 20, weight: 500, color: '0x8C97A8FF' });
+    this.channelsCount = S.label(root, { x: 862, y: 196, w: 340, h: 26, text: '', size: 18, weight: 600, align: 'right', color: '0x8C97A8FF' });
     this.categorySearch = searchField(root, 76, 426, 'Pesquisar categoria', function () { self.focusSearch('categories'); self.events.emit('searchRequested', { column: 'categories' }); });
     this.channelSearch = searchField(root, 546, 666, 'Pesquisar canais', function () { self.focusSearch('channels'); self.events.emit('searchRequested', { column: 'channels' }); });
-    this.channelFocus = S.el(root, { x: 546, y: ROW_Y, w: 666, h: 46, css: 'border-radius:12px;background:#147dff' });
+    this.channelFocus = S.el(root, { x: 546, y: ROW_Y, w: 666, h: 46, css: 'border-radius:12px;background:rgba(238,242,248,0.10)' });
     this.catLabels = []; this.chLabels = []; this.logos = []; this.hearts = []; this.sourceLabels = [];
     for (var i = 0; i < ROWS; i++) {
       var y = ROW_Y + i * STRIDE;
-      var cat = S.label(root, { x: 92, y: y + 6, w: 394, h: 34, size: 22, color: '0x8894A8FF' });
+      var cat = S.label(root, { x: 92, y: y + 6, w: 394, h: 34, size: 22, color: '0x8C97A8FF' });
       var logo = S.poster(root, { x: 558, y: y + 5, w: 36, h: 36, mode: 'fit' });
-      var heart = S.el(root, { x: 606, y: y + 11, w: 24, h: 24, visible: false, css: 'color:#ff5c72' });
+      var heart = S.el(root, { x: 606, y: y + 11, w: 24, h: 24, visible: false, css: 'color:#ff5a5f' });
       heart.appendChild(EP.icon('heart', 24));
       var ch = S.label(root, { x: 640, y: y + 6, w: 560, h: 34, size: 22, weight: 500 });
       // "N fontes": qualidades do mesmo canal numa linha (EP.ChannelGroups).
-      var sources = S.label(root, { x: 1060, y: y + 10, w: 140, h: 28, size: 18, weight: 600, align: 'right', color: '0x9AA6BDFF', visible: false });
+      var sources = S.label(root, { x: 1060, y: y + 10, w: 140, h: 28, size: 18, weight: 600, align: 'right', color: '0x8C97A8FF', visible: false });
       (function (row) {
         cat.addEventListener('click', function () { self.focusColumn = 'categories'; self.moveCategory(self.categoryOffset + row - self.selectedCategoryIndex); self.updateFocus(); });
         ch.addEventListener('click', function () {
@@ -67,7 +76,7 @@
       }(i));
       this.catLabels.push(cat); this.chLabels.push(ch); this.logos.push(logo); this.hearts.push(heart); this.sourceLabels.push(sources);
     }
-    this.emptyState = S.label(root, { x: 562, y: 600, w: 634, h: 60, size: 20, lineHeight: 30, wrap: true, align: 'center', color: '0x8894A8FF', visible: false });
+    this.emptyState = S.label(root, { x: 562, y: 600, w: 634, h: 60, size: 20, lineHeight: 30, wrap: true, align: 'center', color: '0x8C97A8FF', visible: false });
 
     S.el(root, { x: 1244, y: 176, w: 612, h: 344, css: 'border-radius:18px;background:#000;overflow:hidden' });
     this.preview = document.createElement('video');
@@ -75,18 +84,18 @@
     this.preview.setAttribute('playsinline', '');
     this.preview.style.cssText = 'left:1244px;top:176px;width:612px;height:344px;border-radius:18px';
     root.appendChild(this.preview);
-    this.previewIcon = S.el(root, { x: 1510, y: 308, w: 80, h: 80, css: 'color:rgba(244,248,255,0.35)' });
+    this.previewIcon = S.el(root, { x: 1510, y: 308, w: 80, h: 80, css: 'color:rgba(238,242,248,0.35)' });
     this.previewIcon.appendChild(EP.icon('live', 80));
-    this.liveBadge = S.el(root, { x: 1264, y: 196, w: 110, h: 34, visible: false, text: 'AO VIVO', css: 'border-radius:8px;background:#ff5c72;color:#fff;font-size:17px;font-weight:700;letter-spacing:0.1em;line-height:34px;text-align:center' });
+    this.liveBadge = S.el(root, { x: 1264, y: 196, w: 110, h: 34, visible: false, text: 'Ao vivo', css: 'border-radius:8px;background:#ff5a5f;color:#fff;font-size:18px;font-weight:600;line-height:34px;text-align:center' });
     this.previewTitle = S.label(root, { x: 1244, y: 540, w: 612, h: 36, text: 'Selecione um canal', size: 26, weight: 600 });
-    this.previewHint = S.label(root, { x: 1244, y: 578, w: 612, h: 28, text: '→ prévia   •   OK tela cheia   •   ' + EP.OPTIONS_LABEL + ' favorito', size: 20, color: '0x8894A8FF' });
+    this.previewHint = S.label(root, { x: 1244, y: 578, w: 612, h: 28, text: '→ prévia   •   OK tela cheia   •   ' + EP.OPTIONS_LABEL + ' favorito', size: 20, color: '0x8C97A8FF' });
 
-    S.el(root, { x: 1244, y: 628, w: 612, h: 378, className: 'panel', css: 'background:#0d1422' });
-    S.label(root, { x: 1272, y: 650, w: 556, h: 26, text: 'GUIA DE PROGRAMAÇÃO', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.08em' });
+    S.el(root, { x: 1244, y: 628, w: 612, h: 378, className: 'panel', css: 'background:#10151f' });
+    S.label(root, { x: 1272, y: 650, w: 556, h: 26, text: 'Guia de programação', size: 20, weight: 500, color: '0x8C97A8FF' });
     this.epgNow = S.label(root, { x: 1272, y: 690, w: 556, h: 64, text: 'Carregando guia…', size: 24, weight: 500, lineHeight: 32, lines: 2 });
-    this.epgTrack = S.el(root, { x: 1272, y: 766, w: 556, h: 4, css: 'border-radius:2px;background:rgba(244,248,255,0.12)' });
-    this.epgProgress = S.el(root, { x: 1272, y: 766, w: 0, h: 4, css: 'border-radius:2px;background:#00d7ff' });
-    this.epgNext = S.label(root, { x: 1272, y: 788, w: 556, h: 60, text: 'A seguir: —', size: 20, lineHeight: 30, lines: 2, color: '0x8894A8FF' });
+    this.epgTrack = S.el(root, { x: 1272, y: 766, w: 556, h: 4, css: 'border-radius:2px;background:rgba(238,242,248,0.12)' });
+    this.epgProgress = S.el(root, { x: 1272, y: 766, w: 0, h: 4, css: 'border-radius:2px;background:#eef2f8' });
+    this.epgNext = S.label(root, { x: 1272, y: 788, w: 556, h: 60, text: 'A seguir: —', size: 20, lineHeight: 30, lines: 2, color: '0x8C97A8FF' });
 
     this.allChannels = []; this.categoryChannels = []; this.visibleChannels = [];
     this.allCategories = ['Todas']; this.allCategoryIds = []; this.categories = ['Todas']; this.categoryIds = [];
@@ -226,13 +235,13 @@
         continue;
       }
       this.catLabels[i].textContent = ci < this.categories.length ? this.categories[ci] : '';
-      this.catLabels[i].style.color = ci === this.selectedCategoryIndex ? '#f4f8ff' : '#8894a8';
+      this.catLabels[i].style.color = ci === this.selectedCategoryIndex ? '#eef2f8' : '#8c97a8';
       this.catLabels[i].style.fontWeight = ci === this.selectedCategoryIndex ? '600' : '400';
     }
     var total = this.categoryChannels.length, shown = this.visibleChannels.length;
     if (this.lazy && this.isLoading) this.channelsCount.textContent = '';
     else if (this.channelQuery) this.channelsCount.textContent = EP.formatNumber(shown) + ' de ' + EP.formatNumber(total);
-    else this.channelsCount.textContent = EP.formatNumber(total) + (total === 1 ? ' canal' : ' canais');
+    else this.channelsCount.textContent = ''; // redesign autoral: sem "N canais"
     this.renderSearchFields();
     if (!this.visibleChannels.length) {
       var text = 'Nenhum canal nesta categoria.';
@@ -413,10 +422,10 @@
     for (var i = 0; i < fields.length; i++) {
       var f = fields[i][1], value = fields[i][2], focused = this.hasFocus && this.searchFocus === fields[i][0];
       f.text.textContent = value || f.placeholder;
-      f.text.style.color = value ? '#F4F8FF' : '#63728A';
-      f.icon.style.color = focused || value ? '#F4F8FF' : '#63728A';
-      f.box.style.background = focused ? 'rgba(20,125,255,.20)' : '#070B14';
-      f.box.style.borderColor = focused ? '#00D7FF' : 'rgba(190,220,255,.16)';
+      f.text.style.color = value ? '#EEF2F8' : '#7C8797';
+      f.icon.style.color = focused || value ? '#EEF2F8' : '#7C8797';
+      f.box.style.background = focused ? 'rgba(238,242,248,0.10)' : '#080B11';
+      f.box.style.borderColor = focused ? 'rgba(238,242,248,0.55)' : 'rgba(238,242,248,0.10)';
     }
   };
 
@@ -425,7 +434,7 @@
     this.renderSearchFields();
     S.show(this.categoryFocus, !inSearch && this.focusColumn === 'categories' && this.hasFocus);
     S.show(this.channelFocus, !inSearch && this.focusColumn === 'channels' && this.visibleChannels.length > 0);
-    this.channelFocus.style.boxShadow = this.hasFocus ? '0 0 0 3px #00d7ff' : 'none';
+    this.channelFocus.style.boxShadow = this.hasFocus ? 'inset 0 0 0 2px rgba(238,242,248,0.55)' : 'none';
     S.move(this.categoryFocus, 76, ROW_Y + Math.max(0, Math.min(ROWS - 1, this.selectedCategoryIndex - this.categoryOffset)) * STRIDE);
     S.move(this.channelFocus, 546, ROW_Y + Math.max(0, Math.min(ROWS - 1, this.selectedIndex - this.channelOffset)) * STRIDE);
     for (var i = 0; i < ROWS; i++) {
@@ -442,7 +451,7 @@
     if (!this.previewing) this.previewHint.textContent = '→ prévia   •   OK tela cheia   •   → de novo: ' + (selected.archive_days > 0 ? 'favoritar e rever' : 'favoritar');
     var guide = this.epg.guideFor(selected);
     if (guide.now) {
-      this.epgNow.textContent = G.programmeLabel(guide.now);
+      setNowLabel(this.epgNow, G.programmeLabel(guide.now));
       this.epgProgress.style.width = Math.round(556 * G.progress(guide.now)) + 'px';
       this.epgNext.textContent = 'A seguir: ' + (guide.next ? G.programmeLabel(guide.next) : '—');
     } else {

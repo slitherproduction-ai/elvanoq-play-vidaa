@@ -43,25 +43,25 @@
     // Abertura: até o primeiro quadro, a capa (já em cache da tela anterior)
     // com véu, título e uma linha fina animada só com transform.
     var cover = this.openingCover = S.group(root, { className: 'layer', visible: false });
-    this.openingArt = S.el(cover, { x: 0, y: 0, w: 1920, h: 1080, css: 'background:#070b14 center/cover no-repeat' });
+    this.openingArt = S.el(cover, { x: 0, y: 0, w: 1920, h: 1080, css: 'background:#080b11 center/cover no-repeat' });
     S.rect(cover, { x: 0, y: 0, w: 1920, h: 1080, color: '0x040912A0' });
-    S.label(cover, { x: 96, y: 900, w: 1200, h: 28, text: 'ABRINDO', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.14em' });
+    S.label(cover, { x: 96, y: 900, w: 1200, h: 28, text: 'Abrindo', size: 20, weight: 500, color: '0x8C97A8FF' });
     this.openingTitle = S.label(cover, { x: 96, y: 934, w: 1600, h: 60, size: 44, weight: 700, css: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' });
-    S.el(cover, { x: 0, y: 1074, w: 1920, h: 6, css: 'background:rgba(244,248,255,0.12);overflow:hidden', html: '<div class="opening-bar"></div>' });
+    S.el(cover, { x: 0, y: 1074, w: 1920, h: 6, css: 'background:rgba(238,242,248,0.12);overflow:hidden', html: '<div class="opening-bar"></div>' });
 
     // OSD com a geometria do PlayerView.xml do Roku 0.1.88.
     var osd = this.osd = S.group(root, { className: 'layer' });
-    S.rect(osd, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B1433' });
-    S.el(osd, { x: 0, y: 0, w: 1920, h: 240, css: 'background:linear-gradient(rgba(7,11,20,0.92),rgba(7,11,20,0))' });
-    S.el(osd, { x: 0, y: 440, w: 1920, h: 640, css: 'background:linear-gradient(rgba(7,11,20,0),rgba(7,11,20,0.82) 45%,rgba(7,11,20,0.97))' });
+    S.rect(osd, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B1133' });
+    S.el(osd, { x: 0, y: 0, w: 1920, h: 240, css: 'background:linear-gradient(rgba(8,11,17,0.92),rgba(8,11,17,0))' });
+    S.el(osd, { x: 0, y: 440, w: 1920, h: 640, css: 'background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,0.82) 45%,rgba(8,11,17,0.97))' });
     this.backLabel = S.el(osd, { x: 0, y: 0, w: 1, h: 1, visible: false });
-    this.logo = S.el(osd, { x: 64, y: 664, w: 108, h: 72, visible: false, css: 'border-radius:12px;background:#111b2d center/contain no-repeat' });
-    this.hint = S.label(osd, { x: 64, y: 52, w: 1400, h: 34, text: 'OK: controles   •   Voltar: sair', size: 22, color: '0xC9D3E3FF' });
+    this.logo = S.el(osd, { x: 64, y: 664, w: 108, h: 72, visible: false, css: 'border-radius:12px;background:#141a26 center/contain no-repeat' });
+    this.hint = S.label(osd, { x: 64, y: 52, w: 1400, h: 34, text: 'OK: controles   •   Voltar: sair', size: 22, color: '0xB8C1CEFF' });
     // Relógio e, em filmes e episódios, "termina às" (redesign de TV).
-    this.contentBadge = S.label(osd, { x: 1056, y: 52, w: 800, h: 34, text: '', size: 22, weight: 600, align: 'right', color: '0xF4F8FFFF' });
-    this.nowPlaying = S.label(osd, { x: 64, y: 752, w: 800, h: 26, text: 'REPRODUZINDO', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.14em' });
+    this.contentBadge = S.label(osd, { x: 1056, y: 52, w: 800, h: 34, text: '', size: 22, weight: 600, align: 'right', color: '0xEEF2F8FF' });
+    this.nowPlaying = S.label(osd, { x: 64, y: 752, w: 800, h: 26, text: 'Reproduzindo', size: 20, weight: 500, color: '0x8C97A8FF' });
     this.title = S.label(osd, { x: 64, y: 784, w: 1500, h: 56, size: 42, weight: 700, css: 'letter-spacing:-0.015em' });
-    this.liveGuideLabel = S.label(osd, { x: 64, y: 846, w: 1500, h: 32, size: 22, weight: 500, color: '0xD6DEEBFF', visible: false });
+    this.liveGuideLabel = S.label(osd, { x: 64, y: 846, w: 1500, h: 32, size: 22, weight: 500, color: '0xD3D9E2FF', visible: false });
     this.timeline = S.el(osd, { x: 64, y: 898, w: 1792, h: 6, className: 'timeline', html: '<div class="fill" style="width:0"></div>' });
     this.timelineProgress = this.timeline.firstChild;
     this.timelineKnob = S.el(osd, { x: 52, y: 889, w: 24, h: 24, className: 'timeline-knob', visible: false });
@@ -76,7 +76,7 @@
       self.showOsd();
     });
     this.timeLabel = S.label(osd, { x: 64, y: 914, w: 700, h: 30, size: 22, weight: 600 });
-    this.trackStatus = S.label(osd, { x: 856, y: 914, w: 1000, h: 30, size: 20, align: 'right', color: '0x8894A8FF' });
+    this.trackStatus = S.label(osd, { x: 856, y: 914, w: 1000, h: 30, size: 20, align: 'right', color: '0x8C97A8FF' });
     this.trackPanelTitle = document.createElement('span');
     this.trackPanelValue = document.createElement('span');
     var defs = ['-10s', 'Pausar', '+10s', 'Áudio', 'Legendas', 'Fonte'];
@@ -89,12 +89,17 @@
       this.controlLabels.push(control);
     }
     S.show(this.controlLabels[5], false);
-    this.controls = S.label(osd, { x: 1256, y: 972, w: 600, h: 30, text: '←/→ selecionar   •   OK confirmar', size: 20, align: 'right', color: '0x8894A8FF' });
+    // Ao vivo (redesign autoral): sem pausar nem avançar; ▲/▼ trocam de canal.
+    this.zapHint = S.el(osd, { x: 64, y: 958, w: 260, h: 56, className: 'zap-hint', visible: false });
+    var zapKeys = document.createElement('div'); zapKeys.className = 'zap-keys'; zapKeys.textContent = '▲\n▼';
+    var zapText = document.createElement('span'); zapText.textContent = 'Trocar de canal';
+    this.zapHint.appendChild(zapKeys); this.zapHint.appendChild(zapText);
+    this.controls = S.label(osd, { x: 1256, y: 972, w: 600, h: 30, text: '←/→ selecionar   •   OK confirmar', size: 20, align: 'right', color: '0x8C97A8FF' });
     this.backLabel.addEventListener('click', function () { self.handleKey('back'); });
     this.nextPanel = S.group(root, { className: 'layer', visible: false });
-    S.el(this.nextPanel, { x: 660, y: 420, w: 600, h: 176, css: 'border-radius:24px;background:rgba(13,20,34,0.95);border:2px solid rgba(0,215,255,0.35);box-shadow:0 30px 70px rgba(0,0,0,0.5)' });
-    S.label(this.nextPanel, { x: 696, y: 448, w: 540, h: 30, text: 'PRÓXIMO EPISÓDIO', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.14em' });
-    this.nextEpisodeHint = S.label(this.nextPanel, { x: 696, y: 492, w: 540, h: 80, size: 22, lineHeight: 30, color: '0xF4F8FFFF' });
+    S.el(this.nextPanel, { x: 660, y: 420, w: 600, h: 176, css: 'border-radius:24px;background:rgba(16,21,31,0.95);border:2px solid rgba(127,178,255,0.35);box-shadow:0 30px 70px rgba(0,0,0,0.5)' });
+    S.label(this.nextPanel, { x: 696, y: 448, w: 540, h: 30, text: 'Próximo episódio', size: 20, weight: 500, color: '0x8C97A8FF' });
+    this.nextEpisodeHint = S.label(this.nextPanel, { x: 696, y: 492, w: 540, h: 80, size: 22, lineHeight: 30, color: '0xEEF2F8FF' });
     this.nextEpisodeHint.className += ' pre';
 
     this.content = null; this.selectedControl = 1; this.lastPersistedSecond = -30; this.liveRetries = 0;
@@ -242,7 +247,7 @@
     var hasLogo = !!(content.logo && content.liveQueue && content.liveQueue.length);
     S.show(this.logo, hasLogo);
     if (hasLogo) S.setPoster(this.logo, content.logo);
-    this.nowPlaying.textContent = content.liveQueue && content.liveQueue.length ? 'AO VIVO' : (content.nextEpisode ? 'EPISÓDIO' : 'REPRODUZINDO');
+    this.nowPlaying.textContent = content.liveQueue && content.liveQueue.length ? 'Ao vivo' : (content.nextEpisode ? 'Episódio' : 'Reproduzindo');
     this.skipIntroAvailable = content.skipIntroEnd > 0;
     this.subtitlesDisabled = false;
     this.lastPersistedSecond = -30;
@@ -266,7 +271,7 @@
       return;
     }
     var url = content.streamUrl;
-    if (this.isCatchup()) { url = content.catchupUrls[0]; this.nowPlaying.textContent = 'REVENDO'; }
+    if (this.isCatchup()) { url = content.catchupUrls[0]; this.nowPlaying.textContent = 'Revendo'; }
     else if (this.isLive()) url = LF.apply(url);
     var adopted = !!content.adoptedUrl && content.adoptedUrl === url;
     this.openMark = { kind: this.openKind(), at: content.requestedAt || new Date().getTime(), adopted: adopted };
@@ -339,7 +344,7 @@
   PlayerView.prototype.renderLiveGuide = function () {
     var guide = this.content && this.content.liveGuide;
     if (!this.isLive() || !guide || !guide.now) { S.show(this.liveGuideLabel, false); return; }
-    var text = 'GUIA  ' + G.programmeLabel(guide.now, '  ');
+    var text = 'Agora  ' + G.programmeLabel(guide.now, '  ');
     if (guide.next) text += '   •   SEGUINTE  ' + G.programmeLabel(guide.next, '  ');
     this.liveGuideLabel.textContent = text;
     S.show(this.liveGuideLabel, true);
@@ -608,7 +613,7 @@
       this.showOsd();
       return true;
     }
-    if (key === 'left') { if (this.selectedControl > 0) this.selectedControl--; this.updateControlFocus(); this.showOsd(); return true; }
+    if (key === 'left') { if (this.selectedControl > this.firstControl()) this.selectedControl--; this.updateControlFocus(); this.showOsd(); return true; }
     if (key === 'right') { if (this.selectedControl < this.lastControl()) this.selectedControl++; this.updateControlFocus(); this.showOsd(); return true; }
     if ((key === 'up' || key === 'channelUp') && this.isLive()) { this.switchLiveChannel(-1); return true; }
     if ((key === 'down' || key === 'channelDown') && this.isLive()) { this.switchLiveChannel(1); return true; }
@@ -667,6 +672,7 @@
   };
 
   PlayerView.prototype.showOsd = function () {
+    this.layoutControls();
     // Com a capa da abertura na tela, os controles esperam o primeiro quadro.
     if (this.openingCover && S.isVisible(this.openingCover)) return;
     this.osdVisible = true;
@@ -737,6 +743,25 @@
   };
 
   PlayerView.prototype.lastControl = function () { return this.hasSources() ? 5 : 4; };
+  /* Ao vivo sem erro: só Áudio, Legendas e Fonte (sem −10s, Pausar e +10s).
+   * Na tela de erro o "Tentar" volta a aparecer. Rever programa mantém tudo. */
+  PlayerView.prototype.liveNoSeek = function () { return this.isLive() && !this.isCatchup() && !this.failed; };
+  PlayerView.prototype.firstControl = function () { return this.liveNoSeek() ? 3 : 0; };
+  PlayerView.prototype.layoutControls = function () {
+    if (!this.zapHint) return;
+    var live = this.liveNoSeek(), first = this.firstControl();
+    S.show(this.zapHint, live);
+    for (var i = 0; i < 5; i++) {
+      S.show(this.controlLabels[i], i >= first);
+      if (i >= first) S.move(this.controlLabels[i], live ? 340 + (i - 3) * 176 : 64 + i * 176, 958);
+    }
+    var sourceX = live ? 340 + 2 * 176 : 64 + 5 * 176;
+    S.move(this.controlLabels[5], sourceX, 958);
+    // A lista de qualidade abre logo acima do botão Fonte, onde ele estiver.
+    if (this.sourcePanelBox) this.sourcePanelBox.style.left = sourceX + 'px';
+    if (this.sourcePanelArrow) S.move(this.sourcePanelArrow, sourceX + 66, 930);
+    if (this.selectedControl < first) this.selectedControl = first;
+  };
 
   /* Botão Fonte: "FHD 1/3" (qualidade da fonte atual e posição). */
   PlayerView.prototype.renderSourceControl = function () {
@@ -756,6 +781,7 @@
   };
 
   PlayerView.prototype.updateControlFocus = function () {
+    this.layoutControls();
     for (var i = 0; i < this.controlLabels.length; i++) S.focus(this.controlLabels[i], !this.seekFocus && i === this.selectedControl);
     this.refreshTrackStatus();
   };
@@ -850,9 +876,9 @@
     if (this.subtitlesDisabled) subtitles = 'Legendas: desativadas';
     else for (i = 0; i < t.length; i++) if (t[i].mode === 'showing') subtitles = 'Legendas: ' + trackName(t[i], i);
     this.trackStatus.textContent = audio + '  •  ' + subtitles;
-    if (this.selectedControl === 3) { this.trackPanelTitle.textContent = 'ÁUDIO'; this.trackPanelValue.textContent = audio; }
-    else if (this.selectedControl === 4) { this.trackPanelTitle.textContent = 'LEGENDAS'; this.trackPanelValue.textContent = subtitles; }
-    else { this.trackPanelTitle.textContent = 'ÁUDIO E LEGENDAS'; this.trackPanelValue.textContent = audio + '  •  ' + subtitles; }
+    if (this.selectedControl === 3) { this.trackPanelTitle.textContent = 'Áudio'; this.trackPanelValue.textContent = audio; }
+    else if (this.selectedControl === 4) { this.trackPanelTitle.textContent = 'Legendas'; this.trackPanelValue.textContent = subtitles; }
+    else { this.trackPanelTitle.textContent = 'Áudio e legendas'; this.trackPanelValue.textContent = audio + '  •  ' + subtitles; }
   };
 
   PlayerView.prototype.updateTimeline = function () {

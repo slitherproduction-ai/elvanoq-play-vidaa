@@ -12,19 +12,19 @@
   /* Fundo comum das páginas premium: brilho azul no topo + título. */
   function premiumPage(parent, title, subtitle) {
     var root = S.group(parent, { className: 'layer' });
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B14FF' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     S.el(root, { x: 0, y: 0, w: 1920, h: 420, className: 'premium-glow' });
     S.label(root, { x: 64, y: 60, w: 1100, h: 56, text: title, size: 44, weight: 700, css: 'letter-spacing:-0.02em' });
-    var sub = S.label(root, { x: 64, y: 118, w: 1100, h: 30, text: subtitle || '', size: 21, color: '0x8894A8FF' });
+    var sub = S.label(root, { x: 64, y: 118, w: 1100, h: 30, text: subtitle || '', size: 21, color: '0x8C97A8FF' });
     return { root: root, subtitle: sub };
   }
   function groupLabel(parent, x, y, text) {
-    return S.label(parent, { x: x, y: y, w: 600, h: 24, text: text, size: 16, weight: 700, color: '0x63728AFF', css: 'letter-spacing:0.14em;text-transform:uppercase' });
+    return S.label(parent, { x: x, y: y, w: 600, h: 24, text: text, size: 20, weight: 500, color: '0x8C97A8FF' });
   }
   EP.premiumPage = premiumPage;
   EP.premiumGroupLabel = groupLabel;
 
-  var ROW_STEP = 72;
+  var ROW_STEP = 66; // onze linhas (com DNS seguro) acima do rodapé
   var ROWS = [
     { group: 'Lista', id: 'sync', title: 'Sincronizar lista', sub: 'Busca no Portal a lista salva para esta TV', icon: 'refresh', detail: 'Atualiza a lista cadastrada no Portal ELVANOQ Play para esta TV. Use depois de trocar ou editar a lista no celular.' },
     { group: 'Lista', id: 'code', title: 'Entrar com código do servidor', sub: 'Código, usuário e senha do seu servidor', icon: 'key', detail: 'Conecta uma lista pelo código do servidor recebido no Portal. Usuário e senha ficam só na memória desta sessão.' },
@@ -32,6 +32,7 @@
     { group: 'Conteúdo', id: 'categories', title: 'Categorias visíveis', sub: 'Mostrar ou ocultar categorias desta lista', icon: 'grid', detail: 'Oculte categorias que você não usa. Elas somem das listas de categorias, de "Todos" e das grades. Vale só para a lista ativa.' },
     { group: 'Conteúdo', id: 'format', title: 'Formato do ao vivo', sub: 'OK alterna entre Automático, HLS e TS', icon: 'live', detail: 'No Automático, a TV lembra o formato que abriu nesta lista (HLS ou TS) e começa por ele nas próximas vezes e no zapping. Uma escolha manual sempre vence.' },
     { group: 'Conteúdo', id: 'join', title: 'Juntar qualidades', sub: 'OK liga ou desliga', icon: 'tv', detail: 'FHD, HD e SD do mesmo canal numa linha só, com o botão Fonte no player. Desligue se algum canal for agrupado errado: cada canal da lista volta a ter a sua linha.' },
+    { group: 'Conteúdo', id: 'dns', title: 'DNS seguro', sub: 'OK alterna entre Automático, Google, Cloudflare e Desligado', icon: 'globe', detail: 'Usado quando a sua internet não encontra o servidor da lista. Só pergunta o endereço do servidor; a conexão continua saindo desta TV.' },
     { group: 'Sistema', id: 'language', title: 'Idioma', sub: 'Português, English ou Automático', icon: 'language', detail: 'Muda os textos do app. O áudio e as legendas dos vídeos continuam os da sua lista.' },
     { group: 'Sistema', id: 'account', title: 'Conta', sub: 'Excluir o login desta TV', icon: 'key', detail: 'Apaga os dados de acesso desta TV e volta para a tela de login.' },
     { group: 'Sistema', id: 'diagnostics', title: 'Diagnóstico', sub: 'Versão, lista, reprodução e conexão', icon: 'info', detail: 'Mostra o estado do aplicativo e testa a conexão com o Portal e com o servidor da lista. Nenhum endereço, usuário ou senha aparece aqui.' },
@@ -45,7 +46,7 @@
     this.root = S.group(parent, { className: 'layer' });
     var page = premiumPage(this.root, 'Ajustes', 'Lista, conteúdo e sistema desta TV');
     this.hub = page.root;
-    this.deviceInfo = S.label(this.hub, { x: 944, y: 124, w: 912, h: 28, size: 20, align: 'right', color: '0xB6C2D6FF' });
+    this.deviceInfo = S.label(this.hub, { x: 944, y: 124, w: 912, h: 28, size: 20, align: 'right', color: '0xB8C1CEFF' });
     this.rows = [];
     var y = 176, lastGroup = '';
     for (var i = 0; i < ROWS.length; i++) {
@@ -57,17 +58,16 @@
       row.querySelector('.pr-sub').textContent = def.sub;
       (function (index) { row.addEventListener('click', function () { self.selected = index; self.render(); self.activate(); }); }(i));
       this.rows.push(row);
-      // Dez linhas (com Juntar qualidades): passo de 72 px para caber acima do rodapé.
       y += ROW_STEP;
       if (i + 1 < ROWS.length && ROWS[i + 1].group !== def.group) y += 10;
     }
     S.el(this.hub, { x: 1204, y: 210, w: 652, h: 640, className: 'premium-card' });
     this.detailIcon = S.el(this.hub, { x: 1252, y: 254, w: 64, h: 64, className: 'pr-bigicon' });
     this.detailTitle = S.label(this.hub, { x: 1252, y: 344, w: 556, h: 44, size: 32, weight: 700 });
-    this.detailText = S.label(this.hub, { x: 1252, y: 400, w: 556, h: 200, size: 22, lineHeight: 34, lines: 6, color: '0xB8C4D6FF' });
-    this.detailValue = S.label(this.hub, { x: 1252, y: 640, w: 556, h: 34, size: 22, weight: 600, color: '0x00D7FFFF' });
-    this.status = S.label(this.hub, { x: 1252, y: 760, w: 556, h: 64, size: 20, lineHeight: 30, lines: 2, color: '0x8894A8FF' });
-    S.label(this.hub, { x: 64, y: 1020, w: 1100, h: 26, text: '↑/↓ escolher   •   OK abrir   •   VERDE sincronizar   •   AMARELO código do servidor   •   Voltar Início', size: 18, color: '0x63728AFF' });
+    this.detailText = S.label(this.hub, { x: 1252, y: 400, w: 556, h: 200, size: 22, lineHeight: 34, lines: 6, color: '0xB8C1CEFF' });
+    this.detailValue = S.label(this.hub, { x: 1252, y: 640, w: 556, h: 34, size: 22, weight: 600, color: '0x7FB2FFFF' });
+    this.status = S.label(this.hub, { x: 1252, y: 760, w: 556, h: 64, size: 20, lineHeight: 30, lines: 2, color: '0x8C97A8FF' });
+    S.label(this.hub, { x: 64, y: 1020, w: 1100, h: 26, text: '↑/↓ escolher   •   OK abrir   •   VERDE sincronizar   •   AMARELO código do servidor   •   Voltar Início', size: 18, color: '0x7C8797FF' });
 
     this.parental = new EP.ParentalView(this.root);
     this.categories = new EP.CategoriesView(this.root);
@@ -119,6 +119,7 @@
     if (id === 'categories') { var n = EP.CategoryVisibility.hiddenCount(); return n ? n + (n === 1 ? ' oculta' : ' ocultas') : 'Todas visíveis'; }
     if (id === 'format') return EP.LiveFormat.LABELS[EP.LiveFormat.mode()];
     if (id === 'join') return EP.ChannelGroups.enabled() ? 'Ligado' : 'Desligado';
+    if (id === 'dns') return EP.Dns ? EP.Dns.LABELS[EP.Dns.mode()] || 'Automático' : 'Automático';
     if (id === 'about') return 'Versão ' + EP.VERSION;
     if (id === 'language') { var lp = EP.I18n.preference(); return lp === 'en' ? 'English' : lp === 'pt' ? 'Português (Brasil)' : 'Automático'; }
     if (id === 'diagnostics') return '';
@@ -149,6 +150,14 @@
       EP.ChannelGroups.setEnabled(on);
       this.status.textContent = on ? 'Qualidades do mesmo canal numa linha.' : 'Cada canal da lista numa linha.';
       this.events.emit('visibilityChanged');
+      this.render();
+      return;
+    }
+    if (id === 'dns') {
+      if (!EP.Dns) return;
+      var dnsModes = ['auto', 'google', 'cloudflare', 'off'], dnsNext = dnsModes[(dnsModes.indexOf(EP.Dns.mode()) + 1) % dnsModes.length];
+      EP.Dns.setMode(dnsNext);
+      this.status.textContent = 'DNS seguro: ' + EP.Dns.LABELS[dnsNext] + '.';
       this.render();
       return;
     }
@@ -201,10 +210,10 @@
       S.el(this.root, { x: grp.x, y: grp.y + 34, w: 872, h: grp.keys.length * 72 + 24, className: 'premium-card' });
       for (var k = 0; k < grp.keys.length; k++) {
         var y = grp.y + 46 + k * 72;
-        var name = S.label(this.root, { x: grp.x + 32, y: y + 18, w: 360, h: 34, size: 22, color: '0x8894A8FF' });
+        var name = S.label(this.root, { x: grp.x + 32, y: y + 18, w: 360, h: 34, size: 22, color: '0x8C97A8FF' });
         var value = S.label(this.root, { x: grp.x + 392, y: y + 18, w: 448, h: 34, size: 22, weight: 600, align: 'right' });
         this.values[grp.keys[k]] = { name: name, value: value };
-        if (k > 0) S.el(this.root, { x: grp.x + 32, y: y, w: 808, h: 1, css: 'background:rgba(190,222,255,0.08)' });
+        if (k > 0) S.el(this.root, { x: grp.x + 32, y: y, w: 808, h: 1, css: 'background:rgba(238,242,248,0.08)' });
       }
     }
     this.buttons = [
@@ -254,13 +263,13 @@
       S.el(this.root, { x: grp.x, y: grp.y + 34, w: 872, h: grp.keys.length * 72 + 24, className: 'premium-card' });
       for (var k = 0; k < grp.keys.length; k++) {
         var y = grp.y + 46 + k * 72;
-        var name = S.label(this.root, { x: grp.x + 32, y: y + 18, w: 300, h: 34, size: 22, color: '0x8894A8FF', text: this.labels[grp.keys[k]] });
+        var name = S.label(this.root, { x: grp.x + 32, y: y + 18, w: 300, h: 34, size: 22, color: '0x8C97A8FF', text: this.labels[grp.keys[k]] });
         var value = S.label(this.root, { x: grp.x + 332, y: y + 18, w: 508, h: 34, size: 20, weight: 600, align: 'right' });
         this.values[grp.keys[k]] = value;
-        if (k > 0) S.el(this.root, { x: grp.x + 32, y: y, w: 808, h: 1, css: 'background:rgba(190,222,255,0.08)' });
+        if (k > 0) S.el(this.root, { x: grp.x + 32, y: y, w: 808, h: 1, css: 'background:rgba(238,242,248,0.08)' });
       }
     }
-    S.label(this.root, { x: 984, y: 674, w: 872, h: 280, size: 20, lineHeight: 30, wrap: true, color: '0x8894A8FF', text: 'Pausas da tela são momentos em que o app parou de responder ao controle por mais de 0,4 s. Um encerramento inesperado é quando o app fechou com a tela aberta, sem sair pelo Voltar — normalmente falta de memória da TV. Abertura de vídeos conta do clique até a primeira imagem, com as novas tentativas; "Direto da prévia" é quando o canal da prévia foi para a tela cheia sem nova conexão. Nenhum endereço, usuário ou senha aparece aqui.' });
+    S.label(this.root, { x: 984, y: 674, w: 872, h: 280, size: 20, lineHeight: 30, wrap: true, color: '0x8C97A8FF', text: 'Pausas da tela são momentos em que o app parou de responder ao controle por mais de 0,4 s. Um encerramento inesperado é quando o app fechou com a tela aberta, sem sair pelo Voltar — normalmente falta de memória da TV. Abertura de vídeos conta do clique até a primeira imagem, com as novas tentativas; "Direto da prévia" é quando o canal da prévia foi para a tela cheia sem nova conexão. Nenhum endereço, usuário ou senha aparece aqui.' });
     this.button = S.el(this.root, { x: 64, y: 980, w: 300, h: 60, text: 'Limpar histórico', className: 'premium-button focused' });
   }
   PerformancePage.prototype.show = function (visible) { S.show(this.root, visible); if (visible) this.refresh(); };
@@ -300,18 +309,18 @@
     S.el(this.root, { x: 64, y: 176, w: 872, h: 520, className: 'premium-card' });
     S.poster(this.root, { x: 112, y: 222, w: 360, h: 120, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' }).style.backgroundPosition = 'left center';
     this.version = S.label(this.root, { x: 112, y: 370, w: 776, h: 40, size: 30, weight: 700 });
-    S.label(this.root, { x: 112, y: 420, w: 776, h: 200, size: 22, lineHeight: 34, lines: 6, color: '0xB8C4D6FF', text: 'Player de vídeo para listas autorizadas pelo usuário. O ELVANOQ Play não vende nem fornece canais, filmes ou séries: o conteúdo vem da lista que você conecta pelo Portal ou pelo código do servidor.' });
-    S.label(this.root, { x: 112, y: 632, w: 776, h: 30, size: 20, color: '0x00D7FFFF', text: 'elvanoqplay.app' });
+    S.label(this.root, { x: 112, y: 420, w: 776, h: 200, size: 22, lineHeight: 34, lines: 6, color: '0xB8C1CEFF', text: 'Player de vídeo para listas autorizadas pelo usuário. O ELVANOQ Play não vende nem fornece canais, filmes ou séries: o conteúdo vem da lista que você conecta pelo Portal ou pelo código do servidor.' });
+    S.label(this.root, { x: 112, y: 632, w: 776, h: 30, size: 20, color: '0x7FB2FFFF', text: 'elvanoqplay.app' });
     groupLabel(this.root, 992, 176, 'Novidades da ' + EP.VERSION);
     S.el(this.root, { x: 984, y: 210, w: 872, h: 486, className: 'premium-card' });
     // Só as 6 mais recentes cabem no cartão (as demais passavam por cima de Privacidade).
     for (var i = 0; i < NEWS.length && i < 6; i++) {
-      S.el(this.root, { x: 1024, y: 252 + i * 72, w: 10, h: 10, css: 'border-radius:5px;background:#00d7ff' });
+      S.el(this.root, { x: 1024, y: 252 + i * 72, w: 10, h: 10, css: 'border-radius:5px;background:#7fb2ff' });
       S.label(this.root, { x: 1052, y: 238 + i * 72, w: 772, h: 64, size: 21, lineHeight: 30, lines: 2, text: NEWS[i] });
     }
     groupLabel(this.root, 72, 730, 'Privacidade');
     S.el(this.root, { x: 64, y: 764, w: 1792, h: 200, className: 'premium-card' });
-    S.label(this.root, { x: 112, y: 796, w: 1700, h: 140, size: 21, lineHeight: 32, lines: 4, color: '0xB8C4D6FF', text: 'A identificação da TV sai do aparelho só como um resumo criptográfico (SHA-256). Usuário e senha da lista não aparecem na tela nem em registros. Favoritos, progresso, PIN (protegido) e preferências ficam guardados apenas nesta TV. Fonte Inter sob a licença SIL Open Font License.' });
+    S.label(this.root, { x: 112, y: 796, w: 1700, h: 140, size: 21, lineHeight: 32, lines: 4, color: '0xB8C1CEFF', text: 'A identificação da TV sai do aparelho só como um resumo criptográfico (SHA-256). Usuário e senha da lista não aparecem na tela nem em registros. Favoritos, progresso, PIN (protegido) e preferências ficam guardados apenas nesta TV. Fonte Inter sob a licença SIL Open Font License.' });
   }
   AboutPage.prototype.show = function (visible) { S.show(this.root, visible); if (visible) this.version.textContent = 'Versão ' + EP.VERSION; };
   AboutPage.prototype.handleKey = function () { return true; };

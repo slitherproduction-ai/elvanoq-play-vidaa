@@ -28,7 +28,7 @@
     var root = this.root = S.group(parent, { className: 'layer' });
     var self = this;
     this.events = new EP.Emitter();
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B14FF' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     var scroller = this.scroller = S.group(root, { className: 'layer scroller' });
 
     // Destaque
@@ -36,16 +36,16 @@
     hero.style.height = '640px'; hero.style.overflow = 'hidden';
     this.glow = S.el(hero, { x: 0, y: 0, w: 1920, h: 640, className: 'fade' });
     this.art = S.el(hero, { x: 0, y: 0, w: 1920, h: 640, className: 'fade', css: 'background-size:cover;background-position:center top;opacity:0' });
-    S.el(hero, { x: 0, y: 0, w: 1920, h: 640, css: 'background:linear-gradient(90deg,rgba(7,11,20,0.96) 0%,rgba(7,11,20,0.78) 34%,rgba(7,11,20,0.2) 66%,rgba(7,11,20,0) 86%)' });
-    S.el(hero, { x: 0, y: 0, w: 1920, h: 220, css: 'background:linear-gradient(rgba(7,11,20,0.82),rgba(7,11,20,0))' });
-    S.el(hero, { x: 0, y: 380, w: 1920, h: 260, css: 'background:linear-gradient(rgba(7,11,20,0),rgba(7,11,20,0.9) 70%,#070b14)' });
+    S.el(hero, { x: 0, y: 0, w: 1920, h: 640, css: 'background:linear-gradient(90deg,rgba(8,11,17,0.96) 0%,rgba(8,11,17,0.78) 34%,rgba(8,11,17,0.2) 66%,rgba(8,11,17,0) 86%)' });
+    S.el(hero, { x: 0, y: 0, w: 1920, h: 220, css: 'background:linear-gradient(rgba(8,11,17,0.82),rgba(8,11,17,0))' });
+    S.el(hero, { x: 0, y: 380, w: 1920, h: 260, css: 'background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,0.9) 70%,#080b11)' });
     S.poster(hero, { x: 64, y: 44, w: 210, h: 70, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' }).style.backgroundPosition = 'left center';
 
     var copy = this.copy = S.group(hero, { className: 'layer slide-content' });
-    this.eyebrow = S.label(copy, { x: 64, y: 214, w: 800, h: 32, text: 'DESTAQUE ELVANOQ', size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.06em' });
+    this.eyebrow = S.label(copy, { x: 64, y: 214, w: 800, h: 32, text: 'Destaque ELVANOQ', size: 20, weight: 500, color: '0x8C97A8FF' });
     this.heroTitle = S.label(copy, { x: 64, y: 252, w: 980, h: 80, text: 'Sua TV, do seu jeito', size: 56, weight: 700, css: 'letter-spacing:-0.025em' });
-    this.heroMeta = S.label(copy, { x: 64, y: 336, w: 980, h: 34, size: 20, color: '0xB6C2D6FF' });
-    this.heroDescription = S.label(copy, { x: 64, y: 378, w: 860, h: 104, size: 24, lineHeight: 34, lines: 3, color: '0xD6DEEBFF', text: 'Sincronizando a sua lista autorizada…' });
+    this.heroMeta = S.label(copy, { x: 64, y: 336, w: 980, h: 34, size: 20, color: '0xB8C1CEFF' });
+    this.heroDescription = S.label(copy, { x: 64, y: 378, w: 860, h: 104, size: 24, lineHeight: 34, lines: 3, color: '0xD3D9E2FF', text: 'Sincronizando a sua lista autorizada…' });
     this.watchButton = S.button(copy, { x: 64, y: 500, w: 240, variant: 'primary', label: 'Assistir agora' });
     this.listButton = S.button(copy, { x: 324, y: 500, w: 260, label: '+ Minha Lista' });
     this.dots = S.group(hero, { x: 1766, y: 592 });
@@ -72,16 +72,16 @@
     for (var row = 0; row < 2; row++) {
       var group = S.group(scroller, { x: 0, y: row * 384 });
       var title = S.label(group, { x: 64, y: 640, w: 900, h: 40, text: row ? 'Continuar assistindo' : 'Novidades para você', size: 26, weight: 600 });
-      var hint = S.label(group, { x: 1056, y: 644, w: 800, h: 32, text: row ? 'Retome de onde parou' : 'Filmes e séries adicionados recentemente', size: 20, align: 'right', color: '0x8894A8FF' });
+      var hint = S.label(group, { x: 1056, y: 644, w: 800, h: 32, text: row ? 'Retome de onde parou' : 'Filmes e séries adicionados recentemente', size: 20, align: 'right', color: '0x8C97A8FF' });
       var viewport = S.el(group, { x: 44, y: RAIL_Y - 20, w: 1832, h: POSTER_H + 40, css: 'overflow:hidden' });
       var strip = S.el(viewport, { x: 20, y: 20, w: 8000, h: POSTER_H, className: 'scroller' });
       this.rails.push({ group: group, title: title, hint: hint, strip: strip, items: [], posters: [], index: 0, offset: 0 });
     }
     this.railRow = 0;
-    this.emptyState = S.label(scroller, { x: 64, y: 698, w: 1500, h: 52, size: 24, color: '0x8894A8FF', visible: false });
+    this.emptyState = S.label(scroller, { x: 64, y: 698, w: 1500, h: 52, size: 24, color: '0x8C97A8FF', visible: false });
 
     // Relógio no fim do menu (rola com o destaque, como o menu).
-    this.clock = S.label(hero, { x: 1656, y: NAV_Y, w: 200, h: 56, size: 22, weight: 500, align: 'right', valign: 'center', color: '0x9AA6BDFF' });
+    this.clock = S.label(hero, { x: 1656, y: NAV_Y, w: 200, h: 56, size: 22, weight: 500, align: 'right', valign: 'center', color: '0x8C97A8FF' });
     this.clockDate = null;
     this.updateClock();
     this.clockTimer = setInterval(function () { self.updateClock(); }, 15000);
@@ -114,7 +114,9 @@
 
   HomeView.prototype.renderGlow = function (index) {
     var color = GLOWS[index % GLOWS.length];
-    this.glow.style.background = 'radial-gradient(ellipse 900px 520px at 88% 6%, ' + color + ', rgba(7,11,20,0) 72%), radial-gradient(ellipse 700px 400px at 60% 0%, rgba(20,125,255,0.10), rgba(7,11,20,0) 70%)';
+    // Redesign autoral: sem brilho colorido atrás do destaque.
+    this.glow.style.background = 'none';
+    void color;
   };
 
   /* ---------- dados ---------- */
@@ -171,13 +173,13 @@
       var best = -1;
       for (i = 0; i < recentList.length; i++) { var rr = parseFloat(recentList[i].rating) || 0; if (rr > best && recentList[i] !== recent) { best = rr; featured = recentList[i]; } }
     }
-    push('DESTAQUE DA SEMANA', featured);
+    push('Destaque da semana', featured);
     push('RECÉM-ADICIONADO', recent);
-    push('MAIS BEM AVALIADO', top);
+    push('Mais bem avaliado', top);
     var state = LS.load();
     var last = state.continue_watching[state.continue_watching.length - 1];
-    if (last && this.byId[last.id]) push('CONTINUE ASSISTINDO', this.byId[last.id]);
-    push('DESTAQUE ELVANOQ', pool[0]);
+    if (last && this.byId[last.id]) push('Continue assistindo', this.byId[last.id]);
+    push('Destaque ELVANOQ', pool[0]);
     this.slides = slides;
     this.slideIndex = Math.min(this.slideIndex, Math.max(0, slides.length - 1));
     this.renderDots();
@@ -339,7 +341,7 @@
     this.heroFocusTimer = setTimeout(function () {
       self.heroFocusTimer = null;
       if (!item || !self.isActive || (self.heroItem && self.heroItem.id === item.id)) return;
-      self.pinned = { label: item.type === 'series' ? 'SÉRIE' : 'FILME', item: item };
+      self.pinned = { label: item.type === 'series' ? 'Série' : 'Filme', item: item };
       self.heroTimer.stop();
       self.renderSlide(true);
     }, HERO_FOCUS_MS);

@@ -12,26 +12,26 @@
     var root = this.root = S.group(parent, { className: 'layer' });
     var self = this;
     this.events = new EP.Emitter();
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B14FF' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     S.label(root, { x: 64, y: 64, w: 600, h: 52, text: 'Busca', size: 40, weight: 700, css: 'letter-spacing:-0.02em' });
-    this.field = S.el(root, { x: 64, y: 140, w: 1100, h: 68, css: 'border-radius:14px 14px 0 0;background:#111b2d' });
-    S.el(root, { x: 64, y: 206, w: 1100, h: 2, css: 'background:#00d7ff' });
-    var icon = S.el(root, { x: 88, y: 156, w: 36, h: 36, css: 'color:rgba(244,248,255,0.7)' });
+    this.field = S.el(root, { x: 64, y: 140, w: 1100, h: 68, css: 'border-radius:14px 14px 0 0;background:#141a26' });
+    S.el(root, { x: 64, y: 206, w: 1100, h: 2, css: 'background:#7fb2ff' });
+    var icon = S.el(root, { x: 88, y: 156, w: 36, h: 36, css: 'color:rgba(238,242,248,0.7)' });
     icon.appendChild(EP.icon('search', 36));
-    this.queryLabel = S.label(root, { x: 140, y: 154, w: 990, h: 40, text: PLACEHOLDER, size: 26, color: '0x8894A8FF' });
-    S.label(root, { x: 1184, y: 160, w: 672, h: 30, text: 'OK: digitar   •   ' + EP.OPTIONS_LABEL + ': filtro', size: 20, align: 'right', color: '0x8894A8FF' });
+    this.queryLabel = S.label(root, { x: 140, y: 154, w: 990, h: 40, text: PLACEHOLDER, size: 26, color: '0x8C97A8FF' });
+    S.label(root, { x: 1184, y: 160, w: 672, h: 30, text: 'OK: digitar   •   ' + EP.OPTIONS_LABEL + ': filtro', size: 20, align: 'right', color: '0x8C97A8FF' });
     this.field.addEventListener('click', function () { self.events.emit('keyboardRequested'); });
     this.queryLabel.addEventListener('click', function () { self.events.emit('keyboardRequested'); });
     this.chips = [];
     for (var i = 0; i < FILTERS.length; i++) {
-      var chip = S.el(root, { x: 64 + i * 140, y: 236, w: 124, h: 44, text: FILTERS[i], css: 'border-radius:22px;text-align:center;line-height:44px;font-size:22px;color:#c9d3e3' });
+      var chip = S.el(root, { x: 64 + i * 140, y: 236, w: 124, h: 44, text: FILTERS[i], css: 'border-radius:22px;text-align:center;line-height:44px;font-size:22px;color:#b8c1ce' });
       (function (index) { chip.addEventListener('click', function () { self.setFilter(index); }); }(i));
       this.chips.push(chip);
     }
     this.resultsTitle = S.label(root, { x: 64, y: 312, w: 1200, h: 34, text: 'Resultados', size: 26, weight: 600 });
     this.wall = new EP.PosterWall(root, { x: 64, y: 360, w: 1796, cols: 8, rows: 2, gapX: 28, gapY: 36 });
     this.wall.onSelect = function (entry) { self.events.emit('selectedItem', entry.item); };
-    this.empty = S.label(root, { x: 64, y: 420, w: 1500, h: 42, size: 24, color: '0x8894A8FF', text: 'Aperte OK para digitar o que você procura.' });
+    this.empty = S.label(root, { x: 64, y: 420, w: 1500, h: 42, size: 24, color: '0x8C97A8FF', text: 'Aperte OK para digitar o que você procura.' });
     this.items = []; this.query = ''; this.filter = 0; this.hasFocus = false; this.lazy = false;
     this.remote = { items: [], loading: false, error: '' };
     this.render();
@@ -76,7 +76,7 @@
   SearchView.prototype.render = function () {
     var entries = [], type = TYPES[this.filter], i;
     this.queryLabel.textContent = this.query || PLACEHOLDER;
-    this.queryLabel.style.color = this.query ? '#f4f8ff' : '#8894a8';
+    this.queryLabel.style.color = this.query ? '#eef2f8' : '#8c97a8';
     var source = this.lazy ? this.remote.items : this.items;
     if (this.query) {
       var needle = normalize(this.query);
@@ -96,8 +96,8 @@
     this.empty.textContent = empty;
     S.show(this.empty, !!empty);
     for (i = 0; i < this.chips.length; i++) {
-      this.chips[i].style.background = i === this.filter ? '#147dff' : 'transparent';
-      this.chips[i].style.color = i === this.filter ? '#ffffff' : '#c9d3e3';
+      this.chips[i].style.background = i === this.filter ? '#eef2f8' : 'transparent';
+      this.chips[i].style.color = i === this.filter ? '#080b11' : '#b8c1ce';
       this.chips[i].style.fontWeight = i === this.filter ? '600' : '400';
     }
     this.updateFocus();

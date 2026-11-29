@@ -20,7 +20,7 @@
       (function (index) { tab.addEventListener('click', function () { self.tab = index; self.selected = 0; self.render(); }); }(t));
       this.tabs.push(tab);
     }
-    this.counter = S.label(this.root, { x: 1156, y: 190, w: 700, h: 30, size: 20, align: 'right', color: '0x8894A8FF' });
+    this.counter = S.label(this.root, { x: 1156, y: 190, w: 700, h: 30, size: 20, align: 'right', color: '0x8C97A8FF' });
     S.el(this.root, { x: 64, y: 252, w: 1792, h: 756, className: 'premium-card' });
     this.rows = [];
     for (var r = 0; r < ROWS; r++) {
@@ -29,8 +29,8 @@
       (function (index) { row.addEventListener('click', function () { self.selected = self.offset + index; self.toggle(); }); }(r));
       this.rows.push(row);
     }
-    this.empty = S.label(this.root, { x: 112, y: 300, w: 1600, h: 40, size: 24, color: '0xB8C4D6FF', text: 'Nenhuma categoria nesta aba.' });
-    S.label(this.root, { x: 64, y: 1028, w: 1792, h: 26, text: '←/→ trocar aba   •   ↑/↓ escolher   •   OK mostrar/ocultar   •   Voltar Ajustes', size: 18, color: '0x63728AFF' });
+    this.empty = S.label(this.root, { x: 112, y: 300, w: 1600, h: 40, size: 24, color: '0xB8C1CEFF', text: 'Nenhuma categoria nesta aba.' });
+    S.label(this.root, { x: 64, y: 1028, w: 1792, h: 26, text: '←/→ trocar aba   •   ↑/↓ escolher   •   OK mostrar/ocultar   •   Voltar Ajustes', size: 18, color: '0x7C8797FF' });
     this.lists = {}; this.tab = 0; this.selected = 0; this.offset = 0; this.hasFocus = false;
   }
 

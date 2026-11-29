@@ -29,13 +29,13 @@
     var root = this.root = S.group(stage, { className: 'layer kb-backdrop' });
     root.style.zIndex = '60';
     S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x03060CC7' });
-    var card = S.el(root, { x: 600, y: 0, w: 720, css: 'box-sizing:border-box;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);padding:44px 40px 32px;border-radius:28px;background:#0e1524;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column' });
-    var head = el('div', 'display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 26px;color:#f4f8ff');
-    var globe = EP.icon('language', 32); globe.style.color = '#00d7ff'; globe.style.marginRight = '14px';
+    var card = S.el(root, { x: 600, y: 0, w: 720, css: 'box-sizing:border-box;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);padding:44px 40px 32px;border-radius:28px;background:#10151f;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column' });
+    var head = el('div', 'display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:0 26px;color:#eef2f8');
+    var globe = EP.icon('language', 32); globe.style.color = '#7fb2ff'; globe.style.marginRight = '14px';
     head.appendChild(globe);
     head.appendChild(el('span', 'font-size:34px;font-weight:700;letter-spacing:-0.5px', 'Idioma do aplicativo'));
     card.appendChild(head);
-    card.appendChild(el('div', 'margin:12px 0 18px;padding:0 26px;font-size:20px;line-height:28px;color:#9aa6bd', 'Muda os textos do app. O áudio e as legendas dos vídeos continuam os da sua lista.'));
+    card.appendChild(el('div', 'margin:12px 0 18px;padding:0 26px;font-size:20px;line-height:28px;color:#8c97a8', 'Muda os textos do app. O áudio e as legendas dos vídeos continuam os da sua lista.'));
     this.rows = [];
     for (var i = 0; i < OPTIONS.length; i++) {
       var row = el('div', 'box-sizing:border-box;min-height:84px;margin-top:' + (i ? 10 : 0) + 'px;padding:0 26px;border-radius:18px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between');
@@ -56,10 +56,11 @@
   LanguageDialog.prototype.render = function () {
     for (var i = 0; i < this.rows.length; i++) {
       var row = this.rows[i], focused = i === this.selected;
-      row.style.background = focused ? '#f4f8ff' : 'transparent';
-      row.label.style.color = focused ? '#070b14' : '#f4f8ff';
-      row.sub.style.color = focused ? '#4a5568' : '#9aa6bd';
-      if (row.check) row.check.style.color = focused ? '#070b14' : '#00d7ff';
+      row.style.background = focused ? 'rgba(238,242,248,0.10)' : 'transparent';
+      row.style.boxShadow = focused ? 'inset 0 0 0 2px rgba(238,242,248,0.55)' : 'none';
+      row.label.style.color = '#eef2f8';
+      row.sub.style.color = '#8c97a8';
+      if (row.check) row.check.style.color = '#7fb2ff';
     }
   };
 

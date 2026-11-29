@@ -152,7 +152,7 @@
         rects += '<rect x="' + start * moduleSize + '" y="' + r * moduleSize + '" width="' + (c - start) * moduleSize + '" height="' + moduleSize + '"/>';
       }
     }
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" fill="' + (color || '#070b14') + '">' + rects + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" fill="' + (color || '#080b11') + '">' + rects + '</svg>';
   }
 
   var api = { qrMatrix: qrMatrix, qrSvg: qrSvg };
