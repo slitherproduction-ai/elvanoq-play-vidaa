@@ -546,3 +546,21 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .poster.ep-card.focused, .sg-grid.focused .poster.ep-card.focused { box-shadow: 0 0 0 4px #080b11, 0 0 0 7px #7fb2ff; transform: none; }
 .poster.ep-card::after { display: none; }
 .btn.hero-btn { overflow: hidden; }
+
+/* Ajustes (canvas AjustesAutoralTV / ReproducaoTV × 1,45). */
+.set-rail { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; gap: 18px; padding: 0 24px; box-sizing: border-box; border-radius: 13px; border: 2px solid transparent; font-size: 22px; font-weight: 500; color: #b8c1ce; }
+.set-rail .icon-slot { width: 24px; height: 24px; color: #8c97a8; }
+.set-rail .icon-slot svg { width: 24px; height: 24px; }
+.set-rail.current { background: rgba(238, 242, 248, 0.06); color: #eef2f8; box-shadow: inset 4px 0 0 #eef2f8; }
+.set-rail.current .icon-slot { color: #eef2f8; }
+.set-rail.focused { background: rgba(238, 242, 248, 0.10); border-color: rgba(238, 242, 248, 0.55); box-shadow: none; color: #eef2f8; }
+.btn.set-btn { height: 60px; font-size: 22px; padding: 0 26px; border-radius: 16px; }
+.btn.set-btn.danger-text { color: #ff5a5f; border-color: rgba(255, 90, 95, 0.32); }
+.set-row { border-radius: 14px; border: 2px solid transparent; box-sizing: border-box; }
+.set-row.focused { background: rgba(238, 242, 248, 0.10); border-color: rgba(238, 242, 248, 0.55); }
+.set-switch { border-radius: 14px; background: rgba(238, 242, 248, 0.18); }
+.set-switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 11px; background: #eef2f8; }
+.set-switch.on { background: #2f7bff; }
+.set-switch.on::after { left: 21px; }
+.set-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 22px; border-radius: 12px; border: 1.5px solid rgba(238, 242, 248, 0.16); font-size: 20px; font-weight: 500; color: #b8c1ce; box-sizing: border-box; white-space: nowrap; }
+.set-chip.selected { background: rgba(238, 242, 248, 0.12); border-color: rgba(238, 242, 248, 0.32); color: #eef2f8; font-weight: 600; }

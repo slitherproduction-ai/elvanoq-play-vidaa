@@ -3,6 +3,20 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "Recebida do Portal": "Received from the Portal",
+    "Acesso por código do servidor · Xtream": "Server code access · Xtream",
+    "Em uso · {0}": "In use · {0}",
+    "Código desta TV {0}": "This TV's code {0}",
+    "+  Entrar com código do servidor": "+  Sign in with server code",
+    "▲▼ menu · ▶ conteúdo · OK escolher": "▲▼ menu · ▶ content · OK select",
+    "Como o player se comporta em canais, filmes e séries": "How the player behaves on channels, movies and series",
+    "FHD, HD e SD do mesmo canal numa linha, com o botão Fonte": "FHD, HD and SD of the same channel in one row, with the Source button",
+    "Se a internet não encontrar o servidor, a TV descobre o endereço pelo Google, pela Cloudflare ou pelo Portal": "If the internet can't find the server, the TV finds the address through Google, Cloudflare or the Portal",
+    "OK abrir · ◀ menu": "OK open · ◀ menu",
+    "Muda os textos do app. O áudio e as legendas dos vídeos continuam os da lista.": "Changes the app's texts. Video audio and subtitles stay as in the list.",
+    "Oculte categorias que você não usa. Elas somem de Ao vivo, Filmes e Séries; nada é apagado da lista.": "Hide categories you don't use. They disappear from Live, Movies and Series; nothing is deleted from the list.",
+    "Versão, lista, reprodução e conexão. Teste a conexão com o Portal e com o servidor.": "Version, list, playback and connection. Test the connection to the Portal and the server.",
+    "Versão, novidades e privacidade.": "Version, what's new and privacy.",
     "Termina às": "Ends at",
     "Recomendados para você": "Recommended for you",
     "{0} min · Assistido": "{0} min · Watched",
