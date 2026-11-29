@@ -3,6 +3,14 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "→ prévia · OK tela cheia · {0} favorito": "→ preview · OK full screen · {0} favorite",
+    "→ prévia · OK tela cheia · {0} opções e rever programas": "→ preview · OK full screen · {0} options and replay",
+    "→ prévia · OK tela cheia · → de novo: favoritar": "→ preview · OK full screen · → again: favorite",
+    "→ prévia · OK tela cheia · → de novo: favoritar e rever": "→ preview · OK full screen · → again: favorite and replay",
+    "OK tela cheia · → favoritar": "OK full screen · → favorite",
+    "OK tela cheia · → favoritar e rever programas": "OK full screen · → favorite and replay",
+    "{0} · {1} fontes": "{0} · {1} sources",
+    "AGORA": "NOW",
     "Recém-adicionado": "Recently added",
     "{0} min restantes": "{0} min left",
     "Conferindo a licença": "Checking the license",
