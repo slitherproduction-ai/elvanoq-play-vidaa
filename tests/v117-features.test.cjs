@@ -56,7 +56,7 @@ p = fakePlayer(); p.video.currentTime = 4; p.handleKey('left'); assert.equal(p.s
 
 // Com os controles na tela: ◀/▶ trocam de botão; ▲ foca a barra; ▼ volta.
 p = fakePlayer(); p.osd.visible = true;
-p.handleKey('right'); assert.equal(p.selectedControl, 2); assert.equal(p.seekTarget, -1);
+p.handleKey('right'); assert.equal(p.selectedControl, 0, 'canvas: play, −10, +10'); assert.equal(p.seekTarget, -1);
 p.handleKey('up'); assert.equal(p.seekFocus, true);
 p.handleKey('left'); assert.equal(p.seekTarget, 590);
 p.handleKey('down'); assert.equal(p.seekFocus, false); assert.equal(p.video.currentTime, 590, '▼ aplica o salto');
@@ -65,6 +65,6 @@ p.handleKey('up'); p.handleKey('right'); p.hideOsd(); assert.equal(p.video.curre
 
 // Ao vivo não muda: ◀/▶ só selecionam controles.
 p = fakePlayer(); p.isLive = () => true; p.switchLiveChannel = () => {}; p.osd.visible = true;
-p.handleKey('right'); assert.equal(p.seekTarget, -1); assert.equal(p.selectedControl, 2);
+p.handleKey('right'); assert.equal(p.seekTarget, -1); assert.equal(p.selectedControl, 4, 'ao vivo: só Áudio, Legendas e Fonte');
 
 console.log('v117-features.test.cjs: ok');
