@@ -1,5 +1,10 @@
 # Changelog — ELVANOQ Play VIDAA
 
+## 1.2.13 — 28/11/2026
+
+- **Lista de qualidades no player ao vivo** (igual a Samsung MSX / LG MSX 1.2.13): OK no botão Fonte deixa de alternar em ciclo e abre um painel acima dele com as qualidades do canal, a atual marcada. ↑/↓ escolhe, OK troca, Voltar fecha. Depois da troca o foco continua em Fonte.
+- Visual autoral no painel (foco sutil), igual às outras TVs web.
+
 ## 1.2.12 — 28/11/2026 (VIDAA pelo Media Station X + todas as novidades)
 
 - **Abre pelo Media Station X**, igual à LG MSX e à Samsung MSX: no app MSX da TV VIDAA, digite `vidaa.elvanoqplay.app` (com o cadeado). O Worker entrega `/msx/start.json` → `/msx/launch.json` → bloco "Abrir ELVANOQ Play", que abre o app em `http://vidaa.elvanoqplay.com/` (HTTP, sem bloqueio de vídeo `http://` por conteúdo misto). `AUTO_OPEN=true` no Worker abre direto, sem o bloco.

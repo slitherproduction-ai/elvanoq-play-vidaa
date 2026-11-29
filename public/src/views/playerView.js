@@ -94,6 +94,11 @@
     var zapKeys = document.createElement('div'); zapKeys.className = 'zap-keys'; zapKeys.textContent = '▲\n▼';
     var zapText = document.createElement('span'); zapText.textContent = 'Trocar de canal';
     this.zapHint.appendChild(zapKeys); this.zapHint.appendChild(zapText);
+    // Lista de qualidade/fonte: OK em Fonte abre as opções logo acima do botão.
+    this.sourcePanel = S.group(osd, { visible: false });
+    this.sourcePanelBox = S.el(this.sourcePanel, { x: 944, y: 640, w: 400, className: 'source-panel' });
+    this.sourcePanelArrow = S.el(this.sourcePanel, { x: 1010, y: 930, w: 28, h: 14, className: 'source-panel-arrow' });
+    this.sourcePanelOpen = false; this.sourceFocus = 0;
     this.controls = S.label(osd, { x: 1256, y: 972, w: 600, h: 30, text: '←/→ selecionar   •   OK confirmar', size: 20, align: 'right', color: '0x8C97A8FF' });
     this.backLabel.addEventListener('click', function () { self.handleKey('back'); });
     this.nextPanel = S.group(root, { className: 'layer', visible: false });
@@ -104,7 +109,7 @@
 
     this.content = null; this.selectedControl = 1; this.lastPersistedSecond = -30; this.liveRetries = 0;
     this.awaitingNextEpisode = false; this.subtitlesDisabled = false;
-    this.osdTimer = new EP.Timer(5, false, function () { if (self.isPlaying()) self.hideOsd(); });
+    this.osdTimer = new EP.Timer(5, false, function () { if (self.isPlaying() && !self.sourcePanelOpen) self.hideOsd(); });
     // Barra de tempo com foco (Android 2.17.48 / Roku 1.1.6): os toques se
     // acumulam num destino e o salto é aplicado 0,6 s depois do último.
     this.seekFocus = false; this.seekTarget = -1; this.seekPresses = 0; this.lastSeekPress = 0;
@@ -263,7 +268,9 @@
     this.userPaused = false;
     this.lastGoodPosition = content.resumePosition || 0;
     this.retryTimer.stop();
-    this.selectedControl = 1; this.renderSourceControl(); this.renderFavoriteControl(); this.updateControlFocus();
+    this.closeSourcePanel();
+    this.selectedControl = this.keepSourceFocus && this.hasSources() ? 5 : 1; this.keepSourceFocus = false;
+    this.renderSourceControl(); this.renderFavoriteControl(); this.updateControlFocus();
     if (P.isBlockedItem(content.category, content.id)) {
       this.stopVideo();
       this.hint.textContent = 'Conteúdo protegido. Valide o PIN em Ajustes para assistir.';
@@ -587,6 +594,13 @@
       else if (key === 'options' || key === 'back') this.cancelNextEpisode(true);
       return true;
     }
+    if (this.sourcePanelOpen) {
+      if (key === 'up' || key === 'channelUp') { this.moveSourceFocus(-1); return true; }
+      if (key === 'down' || key === 'channelDown') { this.moveSourceFocus(1); return true; }
+      if (key === 'OK') { this.pickSource(); return true; }
+      if (key === 'back' || key === 'left' || key === 'right' || key === 'options') { this.closeSourcePanel(); this.showOsd(); return true; }
+      this.closeSourcePanel();
+    }
     if (key === 'play' || key === 'pause') { this.togglePlayPause(key); return true; }
     if (key === 'stop') { this.close(); return true; }
     if (key === 'rev' || key === 'fwd') {
@@ -687,6 +701,7 @@
   };
 
   PlayerView.prototype.hideOsd = function () {
+    this.closeSourcePanel();
     this.osdTimer.stop();
     this.commitTimelineSeek();
     this.setTimelineFocus(false);
@@ -773,11 +788,69 @@
     S.setButton(this.controlLabels[5], '', labels[index] + ' ' + (index + 1) + '/' + sources.length);
   };
 
-  PlayerView.prototype.cycleSource = function () {
+  PlayerView.prototype.sourceIndex = function () {
+    var sources = this.content.sources;
+    for (var i = 0; i < sources.length; i++) if (sources[i].id === this.content.id) return i;
+    return 0;
+  };
+
+  PlayerView.prototype.openSourcePanel = function () {
     if (!this.hasSources()) return;
-    var sources = this.content.sources, index = 0;
-    for (var i = 0; i < sources.length; i++) if (sources[i].id === this.content.id) { index = i; break; }
-    this.events.emit('sourceRequested', { item: sources[(index + 1) % sources.length], tried: {} });
+    this.sourcePanelOpen = true;
+    this.sourceFocus = this.sourceIndex();
+    this.renderSourcePanel();
+    S.show(this.sourcePanel, true);
+    this.showOsd();
+    this.osdTimer.stop();
+    this.controls.textContent = '↑/↓ escolher   •   OK trocar   •   Voltar fechar';
+  };
+
+  PlayerView.prototype.closeSourcePanel = function () {
+    if (!this.sourcePanelOpen) return;
+    this.sourcePanelOpen = false;
+    S.show(this.sourcePanel, false);
+    this.refreshControlsHint();
+  };
+
+  PlayerView.prototype.moveSourceFocus = function (delta) {
+    var n = this.content.sources.length;
+    this.sourceFocus = Math.max(0, Math.min(n - 1, this.sourceFocus + delta));
+    this.renderSourcePanel();
+  };
+
+  /* Até 7 linhas visíveis; a janela acompanha o foco em listas maiores. */
+  PlayerView.prototype.renderSourcePanel = function () {
+    var self = this, sources = this.content.sources, labels = EP.ChannelGroups.sourceLabels(sources);
+    var current = this.sourceIndex(), max = 7, count = Math.min(max, sources.length);
+    var start = Math.max(0, Math.min(this.sourceFocus - 3, sources.length - count));
+    var box = this.sourcePanelBox;
+    box.innerHTML = '';
+    var title = document.createElement('div');
+    title.className = 'sp-title'; title.textContent = 'Qualidade';
+    box.appendChild(title);
+    for (var i = start; i < start + count; i++) {
+      var row = document.createElement('div');
+      row.className = 'sp-row' + (i === this.sourceFocus ? ' focused' : '');
+      var name = document.createElement('span');
+      name.className = 'sp-name'; name.textContent = labels[i];
+      row.appendChild(name);
+      if (i === current) { var tag = document.createElement('span'); tag.className = 'sp-tag'; tag.textContent = 'Atual'; row.appendChild(tag); }
+      (function (index) { row.addEventListener('click', function () { self.sourceFocus = index; self.pickSource(); }); }(i));
+      box.appendChild(row);
+    }
+    // 24 + 16 de margem interna, 31 do título, 72 por linha, 4 de borda.
+    var h = 75 + count * 72;
+    box.style.height = h + 'px';
+    box.style.top = (930 - h) + 'px';
+  };
+
+  PlayerView.prototype.pickSource = function () {
+    var index = this.sourceFocus, sources = this.content.sources;
+    this.closeSourcePanel();
+    if (index === this.sourceIndex()) { this.showOsd(); return; }
+    // Troca pedida pelo usuário: o foco fica no botão Fonte ao abrir a nova fonte.
+    this.keepSourceFocus = true;
+    this.events.emit('sourceRequested', { item: sources[index], tried: {} });
   };
 
   PlayerView.prototype.updateControlFocus = function () {
@@ -810,7 +883,7 @@
     else if (c === 2) this.seekBy(10);
     else if (c === 3) this.cycleAudioTrack();
     else if (c === 4) this.cycleSubtitleTrack();
-    else if (c === 5) this.cycleSource();
+    else if (c === 5) { this.openSourcePanel(); return; }
     this.showOsd();
   };
 

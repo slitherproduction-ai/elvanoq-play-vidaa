@@ -348,6 +348,16 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .fav-on .icon { color: #ff5a5f; }
 .fav-on .icon path { fill: currentColor; }
 
+/* Player ao vivo: lista de qualidade/fonte acima do botão Fonte. */
+.source-panel { padding: 24px 16px 16px; border-radius: 24px; background: rgba(16, 21, 31, 0.96); border: 2px solid rgba(127, 178, 255, 0.35); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5); overflow: hidden; }
+.source-panel .sp-title { padding: 0 16px 8px; font-size: 18px; line-height: 23px; font-weight: 700; letter-spacing: 0.14em; color: var(--accent); }
+.source-panel .sp-row { height: 64px; margin-top: 8px; padding: 0 20px; border-radius: 16px; display: flex; align-items: center; font-size: 26px; font-weight: 600; color: var(--soft); }
+.source-panel .sp-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.source-panel .sp-row.focused { background: #eef2f8; color: var(--bg); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.source-panel .sp-tag { margin-left: 12px; padding: 6px 12px; border-radius: 999px; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; background: rgba(127, 178, 255, 0.16); color: var(--accent); }
+.source-panel .sp-row.focused .sp-tag { background: var(--bg); color: #eef2f8; }
+.source-panel-arrow { width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 14px solid rgba(127, 178, 255, 0.35); }
+
 /* ===================== Redesign autoral =====================
  * Mesmo visual do Android/canvas: Inter, sem rótulos em caixa alta,
  * linhas finas no lugar de cartões, sem brilho, foco sutil sem zoom
