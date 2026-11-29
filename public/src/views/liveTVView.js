@@ -41,6 +41,16 @@
   }
 
   /* "ELVANOQ Cinema" → "CIN": três letras da última palavra (ou das primeiras). */
+  /* Uma linha fica no meio da linha da lista; duas linhas sobem meia linha. */
+  function fitTwoLines(el, top) {
+    el.style.top = top + 'px';
+    if (!el.textContent) return;
+    el.style.height = 'auto';
+    var two = el.offsetHeight > 30;
+    el.style.height = '52px';
+    if (two) el.style.top = (top - 13) + 'px';
+  }
+
   function initialsOf(name) {
     var words = String(name || '').replace(/[^A-Za-zÀ-ÿ0-9 ]/g, ' ').split(/\s+/).filter(function (w) { return !!w; });
     var w = words.length > 1 ? words[words.length - 1] : (words[0] || '');
@@ -78,7 +88,8 @@
     this.catLabels = []; this.chLabels = []; this.logos = []; this.hearts = []; this.sourceLabels = []; this.numbers = []; this.catCounts = []; this.initials = [];
     for (var i = 0; i < ROWS; i++) {
       var y = ROW_Y + i * STRIDE, cy = ROW_Y + i * CH_STRIDE;
-      var cat = S.label(root, { x: CAT_X + 20, y: y + 13, w: CAT_W - 90, h: 34, size: 24, color: '0xB8C1CEFF' });
+      // Nomes longos quebram em até 2 linhas (antes cortavam com "…").
+      var cat = S.label(root, { x: CAT_X + 20, y: y + 17, w: CAT_W - 90, h: 52, size: 22, lineHeight: 26, lines: 2, color: '0xB8C1CEFF' });
       var count = S.label(root, { x: CAT_X + CAT_W - 70, y: y + 17, w: 60, h: 26, size: 20, weight: 500, align: 'right', color: '0x6B7585FF' });
       var initials = S.el(root, { x: CH_X + 14, y: cy + 3, w: 60, h: 60, visible: false, css: 'border-radius:14px;background:#E9EDF3;color:#0B1220;font-size:14px;font-weight:800;line-height:60px;text-align:center;letter-spacing:-0.02em' });
       var logo = S.poster(root, { x: CH_X + 14, y: cy + 3, w: 60, h: 60, mode: 'fit' });
@@ -86,9 +97,9 @@
       var num = S.label(root, { x: CH_X + 88, y: cy + 20, w: 50, h: 26, size: 20, color: '0x8C97A8FF' });
       var heart = S.el(root, { x: CH_X + CH_W - 40, y: cy + 21, w: 24, h: 24, visible: false, css: 'color:#ff5a5f' });
       heart.appendChild(EP.icon('heart', 24));
-      var ch = S.label(root, { x: CH_X + 146, y: cy + 16, w: CH_W - 160, h: 34, size: 24, weight: 600 });
+      var ch = S.label(root, { x: CH_X + 146, y: cy + 20, w: CH_W - 160, h: 52, size: 22, lineHeight: 26, lines: 2, weight: 600 });
       // "N fontes": qualidades do mesmo canal numa linha (EP.ChannelGroups).
-      var sources = S.label(root, { x: CH_X + CH_W - 140, y: cy + 20, w: 126, h: 26, size: 20, align: 'right', color: '0x8C97A8FF', visible: false });
+      var sources = S.label(root, { x: CH_X + CH_W - 152, y: cy + 20, w: 100, h: 26, size: 20, align: 'right', color: '0x8C97A8FF', visible: false });
       (function (row) {
         cat.addEventListener('click', function () { self.focusColumn = 'categories'; self.moveCategory(self.categoryOffset + row - self.selectedCategoryIndex); self.updateFocus(); });
         ch.addEventListener('click', function () {
@@ -271,6 +282,7 @@
         continue;
       }
       this.catLabels[i].textContent = ci < this.categories.length ? this.categories[ci] : '';
+      fitTwoLines(this.catLabels[i], ROW_Y + i * STRIDE + 17);
       this.catCounts[i].textContent = ci < this.categories.length ? this.categoryCount(ci) : '';
       this.catLabels[i].style.color = ci === this.selectedCategoryIndex ? '#eef2f8' : '#b8c1ce';
       this.catLabels[i].style.fontWeight = ci === this.selectedCategoryIndex ? '600' : '400';
@@ -299,10 +311,11 @@
       this.chLabels[i].textContent = ch ? EP.displayTitle(ch.group_title || ch.title) : '';
       var many = !!(ch && ch.sources);
       var fav = !!ch && this.isRowFavorite(ch);
-      this.chLabels[i].style.width = (CH_W - 160 - (many ? 130 : 0) - 40) + 'px';
+      this.chLabels[i].style.width = (CH_W - 160 - (many ? 110 : 0) - 34) + 'px';
+      fitTwoLines(this.chLabels[i], ROW_Y + i * CH_STRIDE + 20);
       this.numbers[i].textContent = ch ? String(ch.num || (this.channelOffset + i + 1)) : '';
       this.sourceLabels[i].textContent = many ? ch.sources.length + ' fontes' : '';
-      this.sourceLabels[i].style.left = (CH_X + CH_W - 180) + 'px';
+      this.sourceLabels[i].style.left = (CH_X + CH_W - 152) + 'px';
       S.show(this.sourceLabels[i], many);
       // Canvas: coração cheio nos favoritos e só o contorno nos demais.
       S.show(this.hearts[i], !!ch);
