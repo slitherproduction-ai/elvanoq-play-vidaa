@@ -3,6 +3,20 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "Conferindo a licença": "Checking the license",
+    "Conectando ao servidor": "Connecting to the server",
+    "Carregando o catálogo": "Loading the catalog",
+    "Dica": "Tip",
+    "Continuar de onde parou": "Continue where you left off",
+    "Boa noite": "Good evening",
+    "Boa tarde": "Good afternoon",
+    "Bom dia": "Good morning",
+    "Conferindo a licença · {0}": "Checking the license · {0}",
+    "Conectando ao servidor · {0}": "Connecting to the server · {0}",
+    "Carregando o catálogo · {0}": "Loading the catalog · {0}",
+    "Boa noite · {0}": "Good evening · {0}",
+    "Boa tarde · {0}": "Good afternoon · {0}",
+    "Bom dia · {0}": "Good morning · {0}",
     "Entrar com código": "Sign in with code",
     "Use o código recebido no Portal e o acesso da sua lista.": "Use the code from the Portal and your list's login.",
     "Código": "Code",
