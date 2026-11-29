@@ -564,3 +564,7 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .set-switch.on::after { left: 21px; }
 .set-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 22px; border-radius: 12px; border: 1.5px solid rgba(238, 242, 248, 0.16); font-size: 20px; font-weight: 500; color: #b8c1ce; box-sizing: border-box; white-space: nowrap; }
 .set-chip.selected { background: rgba(238, 242, 248, 0.12); border-color: rgba(238, 242, 248, 0.32); color: #eef2f8; font-weight: 600; }
+
+/* Ao vivo: coração cheio quando o canal é favorito. */
+.osd-control.fav-on .icon path { fill: #ff5a5f; stroke: #ff5a5f; }
+.osd-control { white-space: nowrap; }

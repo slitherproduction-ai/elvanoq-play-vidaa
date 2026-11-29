@@ -3,6 +3,12 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    'Velocidade': 'Speed',
+    'Legendas · Desativadas': 'Subtitles · Off',
+    'Áudio · {0}': 'Audio · {0}',
+    'Legendas · {0}': 'Subtitles · {0}',
+    'Velocidade {0}.': 'Speed {0}.',
+    'Não há outras faixas de áudio nem legendas neste stream.': 'There are no other audio tracks or subtitles in this stream.',
     "Voltar · Ajustes": "Back · Settings",
     "O que mudou": "What's new",
     "Também nesta versão": "Also in this version",
