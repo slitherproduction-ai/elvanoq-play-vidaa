@@ -51,7 +51,7 @@
     var p = S.el(this.node, { x: (i % o.cols) * (this.posterW + o.gapX), y: Math.floor(i / o.cols) * this.stride, w: this.posterW, h: this.posterH, className: 'poster' + (item.logo ? ' has-art' : '') });
     if (item.logo) { S.setPoster(p, item.logo); p.style.backgroundSize = item.type === 'live' ? 'contain' : 'cover'; }
     var fb = document.createElement('div'); fb.className = 'tile-fallback'; fb.textContent = EP.displayTitle(item.title); p.appendChild(fb);
-    var tag = item.type === 'live' ? 'AO VIVO' : EP.qualityOf(item.title);
+    var tag = item.type === 'live' ? 'Ao vivo' : EP.qualityOf(item.title);
     if (tag) { var b = document.createElement('div'); b.className = 'badge'; b.textContent = tag; p.appendChild(b); }
     if (entry.progress > 0) {
       var track = document.createElement('div'); track.className = 'progress-track';

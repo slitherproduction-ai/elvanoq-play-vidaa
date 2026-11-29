@@ -17,34 +17,34 @@
     var self = this;
     this.kind = kind;
     this.events = new EP.Emitter();
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B14FF' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     S.label(root, { x: 64, y: 64, w: 700, h: 52, text: kind === 'series' ? 'Séries' : 'Filmes', size: 40, weight: 700, css: 'letter-spacing:-0.02em' });
-    this.countLabel = S.label(root, { x: 64, y: 118, w: 900, h: 28, size: 20, color: '0x8894A8FF', text: 'Carregando catálogo…' });
-    S.label(root, { x: 1044, y: 118, w: 800, h: 28, size: 20, align: 'right', color: '0x8894A8FF', text: kind === 'series' ? '←  Categorias e Busca   •   OK  Temporadas e episódios' : '←  Categorias e Busca   •   OK  Detalhes e assistir' });
+    this.countLabel = S.label(root, { x: 64, y: 118, w: 900, h: 28, size: 20, color: '0x8C97A8FF', text: 'Carregando catálogo…' });
+    S.label(root, { x: 1044, y: 118, w: 800, h: 28, size: 20, align: 'right', color: '0x8C97A8FF', text: kind === 'series' ? '←  Categorias e Busca   •   OK  Temporadas e episódios' : '←  Categorias e Busca   •   OK  Detalhes e assistir' });
 
     S.el(root, { x: 64, y: 176, w: 400, h: 830, className: 'panel', css: 'background:#0a101c;border-color:transparent' });
-    S.label(root, { x: 92, y: 196, w: 300, h: 26, text: 'CATEGORIAS', size: 18, weight: 700, color: '0x8894A8FF', css: 'letter-spacing:0.08em' });
+    S.label(root, { x: 92, y: 196, w: 300, h: 26, text: 'Categorias', size: 20, weight: 500, color: '0x8C97A8FF' });
     // Selecionada = fundo elevado + marcador ciano; foco = pílula clara.
-    this.categorySelected = S.el(root, { x: 76, y: ROW_Y, w: 376, h: 46, visible: false, css: 'border-radius:12px;background:#1a2438' });
-    this.categoryFocus = S.el(root, { x: 76, y: ROW_Y, w: 376, h: 46, visible: false, css: 'border-radius:12px;background:#f4f8ff' });
-    this.categoryMarker = S.el(root, { x: 76, y: ROW_Y, w: 4, h: 46, visible: false, css: 'border-radius:2px;background:#00d7ff' });
+    this.categorySelected = S.el(root, { x: 76, y: ROW_Y, w: 376, h: 46, visible: false, css: 'border-radius:12px;background:#1a1f29' });
+    this.categoryFocus = S.el(root, { x: 76, y: ROW_Y, w: 376, h: 46, visible: false, css: 'border-radius:12px;background:#eef2f8' });
+    this.categoryMarker = S.el(root, { x: 76, y: ROW_Y, w: 4, h: 46, visible: false, css: 'border-radius:2px;background:#7fb2ff' });
     this.rowLabels = []; this.rowCounts = [];
     for (var i = 0; i < ROWS; i++) {
-      var label = S.label(root, { x: 92, y: ROW_Y + 6 + i * ROW_STRIDE, w: 290, h: 34, size: 22, color: '0xC9D3E3FF' });
-      var count = S.label(root, { x: 384, y: ROW_Y + 9 + i * ROW_STRIDE, w: 56, h: 28, size: 18, align: 'right', color: '0x8894A8FF' });
+      var label = S.label(root, { x: 92, y: ROW_Y + 6 + i * ROW_STRIDE, w: 290, h: 34, size: 22, color: '0xB8C1CEFF' });
+      var count = S.label(root, { x: 384, y: ROW_Y + 9 + i * ROW_STRIDE, w: 56, h: 28, size: 18, align: 'right', color: '0x8C97A8FF' });
       (function (row) {
         label.addEventListener('click', function () { self.focusArea = 'categories'; self.moveCategoryTo(self.categoryOffset + row); self.handleCategoryKey('OK'); });
       }(i));
       this.rowLabels.push(label); this.rowCounts.push(count);
     }
-    this.categoryScroll = S.label(root, { x: 92, y: 966, w: 348, h: 28, size: 18, align: 'center', color: '0x8894A8FF' });
+    this.categoryScroll = S.label(root, { x: 92, y: 966, w: 348, h: 28, size: 18, align: 'center', color: '0x8C97A8FF' });
 
-    this.eyebrow = S.label(root, { x: GRID_X, y: 180, w: 820, h: 26, size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.08em' });
+    this.eyebrow = S.label(root, { x: GRID_X, y: 180, w: 820, h: 26, size: 20, weight: 500, color: '0x8C97A8FF' });
     this.grid = S.el(root, { x: GRID_X, y: GRID_Y, w: 1340, h: 640 });
     this.selectedTitle = S.label(root, { x: GRID_X, y: 206, w: 1340, h: 48, size: 36, weight: 700, css: 'letter-spacing:-0.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' });
-    this.selectedMeta = S.label(root, { x: GRID_X, y: 256, w: 1000, h: 30, size: 20, color: '0xC9D2E3FF' });
-    this.filterLabel = S.label(root, { x: 1344, y: 180, w: 500, h: 30, size: 20, align: 'right', color: '0x8894A8FF' });
-    this.emptyState = S.label(root, { x: GRID_X, y: 500, w: 1340, h: 48, size: 24, align: 'center', color: '0x8894A8FF', visible: false });
+    this.selectedMeta = S.label(root, { x: GRID_X, y: 256, w: 1000, h: 30, size: 20, color: '0xB8C1CEFF' });
+    this.filterLabel = S.label(root, { x: 1344, y: 180, w: 500, h: 30, size: 20, align: 'right', color: '0x8C97A8FF' });
+    this.emptyState = S.label(root, { x: GRID_X, y: 500, w: 1340, h: 48, size: 24, align: 'center', color: '0x8C97A8FF', visible: false });
 
     this.categories = []; this.allItems = []; this.selectedItems = [];
     this.categoryIndex = 0; this.categoryOffset = 0; this.page = 0; this.gridIndex = 0;
@@ -134,7 +134,7 @@
     this.renderCategories();
     if (!this.search.query) {
       this.selectedItems = [];
-      this.eyebrow.textContent = 'BUSCA';
+      this.eyebrow.textContent = 'Busca';
       this.renderGrid([]);
       this.showEmpty('Aperte OK para digitar o nome ' + (this.kind === 'series' ? 'da série.' : 'do filme.'));
       this.filterLabel.textContent = '';
@@ -147,7 +147,7 @@
   BrowseView.prototype.showSearchResults = function () {
     this.selectedItems = this.search.items;
     this.page = 0; this.gridIndex = 0;
-    this.eyebrow.textContent = 'RESULTADOS PARA "' + this.search.query.toUpperCase() + '"';
+    this.eyebrow.textContent = 'Resultados para "' + this.search.query + '"';
     if (this.search.loading) { this.renderGrid([]); this.showEmpty('Buscando em todo o catálogo…'); this.filterLabel.textContent = ''; this.updateSelectedCopy(); return; }
     if (!this.selectedItems.length) {
       this.renderGrid([]);
@@ -175,7 +175,7 @@
     if (!category) return;
     if (category.special) { this.showSearchState(); return; }
     this.page = 0; this.gridIndex = 0;
-    this.eyebrow.textContent = category.name.toUpperCase();
+    this.eyebrow.textContent = category.name;
     if (this.lazy) {
       this.selectedItems = [];
       this.renderGrid([]);
@@ -214,9 +214,9 @@
       label.textContent = c.name;
       count.textContent = c.total < 0 ? '' : EP.formatNumber(c.total);
       var current = index === this.categoryIndex;
-      var color = current ? (onList ? '#070b14' : '#f4f8ff') : (c.special ? '#00d7ff' : '#c9d3e3');
+      var color = current ? (onList ? '#080b11' : '#eef2f8') : (c.special ? '#7fb2ff' : '#b8c1ce');
       label.style.color = color; label.style.fontWeight = current ? '600' : '400';
-      count.style.color = current ? (onList ? '#070b14' : '#9aa6bd') : '#8894a8';
+      count.style.color = current ? (onList ? '#080b11' : '#8c97a8') : '#8c97a8';
     }
     var y = ROW_Y + (this.categoryIndex - this.categoryOffset) * ROW_STRIDE;
     S.move(this.categoryFocus, 76, y); S.move(this.categoryMarker, 76, y); S.move(this.categorySelected, 76, y);

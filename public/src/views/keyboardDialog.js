@@ -78,5 +78,128 @@
     return true;
   };
 
+  /* Formulário "Entrar com código" (redesign autoral): três campos curtos,
+   * etapas da conexão e o teclado da própria TV abaixo. Mesmo contrato do
+   * KeyboardDialog: onButton(índice, valores, formulário). Em "Conectar" o
+   * formulário continua aberto para mostrar as etapas e os erros; Cancelar e
+   * Voltar fecham. */
+  function FormDialog(stage, opts) {
+    var self = this;
+    this.opts = opts;
+    this.form = true;
+    this.backdrop = document.createElement('div');
+    this.backdrop.className = 'kb-backdrop';
+    var card = document.createElement('div');
+    card.className = 'kb-card kb-form';
+    card.innerHTML = '<div class="kb-title"></div><div class="kb-message"></div><div class="kb-steps"></div><div class="kb-fields"></div><div class="kb-status"></div><div class="kb-buttons"></div>';
+    card.querySelector('.kb-title').textContent = opts.title || '';
+    card.querySelector('.kb-message').textContent = opts.message || '';
+    this.status = card.querySelector('.kb-status');
+    this.steps = [];
+    var stepsRow = card.querySelector('.kb-steps');
+    var stepNames = opts.steps || [];
+    for (var s = 0; s < stepNames.length; s++) {
+      var step = document.createElement('div');
+      step.className = 'kb-step';
+      step.innerHTML = '<span class="kb-step-bar"></span><span class="kb-step-name"></span>';
+      step.querySelector('.kb-step-name').textContent = stepNames[s];
+      stepsRow.appendChild(step);
+      this.steps.push(step);
+    }
+    this.inputs = [];
+    var fieldsBox = card.querySelector('.kb-fields');
+    for (var f = 0; f < opts.fields.length; f++) {
+      var def = opts.fields[f];
+      var wrap = document.createElement('label');
+      wrap.className = 'kb-field';
+      wrap.innerHTML = '<span class="kb-label"></span><input class="kb-input" autocomplete="off" spellcheck="false">';
+      wrap.querySelector('.kb-label').textContent = def.label || '';
+      var input = wrap.querySelector('.kb-input');
+      input.type = def.secure ? 'password' : 'text';
+      input.value = def.value || '';
+      if (def.placeholder) input.placeholder = def.placeholder;
+      (function (index) { input.addEventListener('click', function () { self.focus(index); }); }(f));
+      fieldsBox.appendChild(wrap);
+      this.inputs.push(input);
+    }
+    this.buttons = [];
+    var row = card.querySelector('.kb-buttons');
+    for (var i = 0; i < opts.buttons.length; i++) {
+      var b = document.createElement('div');
+      b.className = 'kb-button';
+      b.textContent = opts.buttons[i];
+      (function (index) { b.addEventListener('click', function () { self.choose(index); }); }(i));
+      row.appendChild(b);
+      this.buttons.push(b);
+    }
+    this.backdrop.appendChild(card);
+    stage.appendChild(this.backdrop);
+    this.setProgress(0, '');
+    this.focus(0);
+  }
+
+  /* Foco: 0..n-1 campos; n.. botões. */
+  FormDialog.prototype.focus = function (index) {
+    var n = this.inputs.length;
+    this.focusIndex = index;
+    for (var i = 0; i < n; i++) {
+      this.inputs[i].className = 'kb-input' + (i === index ? ' focused' : '');
+      if (i !== index) { try { this.inputs[i].blur(); } catch (_) {} }
+    }
+    for (var j = 0; j < this.buttons.length; j++) this.buttons[j].className = 'kb-button' + (n + j === index ? ' focused' : '');
+    var input = index < n ? this.inputs[index] : null;
+    if (input) setTimeout(function () { try { input.focus(); } catch (_) {} }, 0);
+  };
+
+  FormDialog.prototype.values = function () {
+    var out = [];
+    for (var i = 0; i < this.inputs.length; i++) out.push(this.inputs[i].value);
+    return out;
+  };
+
+  /* Etapa atual (0 = preenchendo) e a frase de estado; erro pinta de vermelho. */
+  FormDialog.prototype.setProgress = function (step, message, isError) {
+    for (var i = 0; i < this.steps.length; i++) {
+      this.steps[i].className = 'kb-step' + (i < step ? ' done' : i === step ? ' now' : '');
+    }
+    this.status.textContent = message || '';
+    this.status.className = 'kb-status' + (isError ? ' error' : '');
+    this.busy = step > 0 && !isError;
+  };
+
+  FormDialog.prototype.choose = function (index) {
+    var cancelIndex = this.buttons.length - 1;
+    if (index === cancelIndex) { this.close(); if (this.opts.onButton) this.opts.onButton(index, this.values(), this); return; }
+    if (this.busy) return;
+    if (this.opts.onButton) this.opts.onButton(index, this.values(), this);
+  };
+
+  FormDialog.prototype.close = function () {
+    for (var i = 0; i < this.inputs.length; i++) { try { this.inputs[i].blur(); } catch (_) {} }
+    if (this.backdrop.parentNode) this.backdrop.parentNode.removeChild(this.backdrop);
+    this.closed = true;
+  };
+
+  FormDialog.prototype.handleKey = function (key, event) {
+    var n = this.inputs.length, last = n + this.buttons.length - 1;
+    if (key === 'back') {
+      if (this.focusIndex < n && event && event.keyCode === 8) return false;
+      this.choose(this.buttons.length - 1);
+      return true;
+    }
+    if (this.focusIndex < n) {
+      if (key === 'OK') { this.focus(this.focusIndex + 1); return true; }
+      if (key === 'down') { this.focus(this.focusIndex + 1); return true; }
+      if (key === 'up' && this.focusIndex > 0) { this.focus(this.focusIndex - 1); return true; }
+      return key === 'up'; // demais teclas ficam com o campo (letras, setas internas)
+    }
+    if (key === 'up') { this.focus(n - 1); return true; }
+    if (key === 'left' && this.focusIndex > n) { this.focus(this.focusIndex - 1); return true; }
+    if (key === 'right' && this.focusIndex < last) { this.focus(this.focusIndex + 1); return true; }
+    if (key === 'OK') { this.choose(this.focusIndex - n); return true; }
+    return true;
+  };
+
   EP.KeyboardDialog = KeyboardDialog;
+  EP.FormDialog = FormDialog;
 }(window.EP));

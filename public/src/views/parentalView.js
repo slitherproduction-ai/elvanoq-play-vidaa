@@ -18,14 +18,14 @@
     this.events = new EP.Emitter();
     // 1.1.0: página premium dentro de Ajustes (brilho azul, cartões, foco 2 px).
     var root = this.root = EP.premiumPage(parent, 'Controle parental', 'PIN, conteúdo adulto e restrições desta TV').root;
-    this.deviceInfo = S.label(root, { x: 944, y: 124, w: 912, h: 28, size: 20, align: 'right', color: '0xB6C2D6FF' });
+    this.deviceInfo = S.label(root, { x: 944, y: 124, w: 912, h: 28, size: 20, align: 'right', color: '0xB8C1CEFF' });
 
     S.el(root, { x: 64, y: 180, w: 620, h: 830, className: 'premium-card' });
     S.label(root, { x: 104, y: 212, w: 540, h: 40, text: 'Controle Parental', size: 26, weight: 600 });
-    this.description = S.label(root, { x: 104, y: 258, w: 540, h: 56, size: 20, lineHeight: 28, lines: 2, color: '0xB6C2D6FF' });
+    this.description = S.label(root, { x: 104, y: 258, w: 540, h: 56, size: 20, lineHeight: 28, lines: 2, color: '0xB8C1CEFF' });
     this.dots = [];
     for (var d = 0; d < 4; d++) this.dots.push(S.el(root, { x: 104 + d * 52, y: 338, w: 30, h: 30, className: 'pin-dot' }));
-    this.status = S.label(root, { x: 104, y: 384, w: 540, h: 30, size: 20, color: '0x8894A8FF' });
+    this.status = S.label(root, { x: 104, y: 384, w: 540, h: 30, size: 20, color: '0x8C97A8FF' });
     this.keyNodes = [];
     for (var i = 0; i < KEYS.length; i++) {
       var label = KEYS[i] === 'clear' ? 'Limpar' : KEYS[i] === 'back' ? 'Apagar' : KEYS[i];
@@ -33,10 +33,10 @@
       (function (index) { key.addEventListener('click', function () { self.keyIndex = index; self.pressKey(); }); }(i));
       this.keyNodes.push(key);
     }
-    S.label(root, { x: 104, y: 956, w: 560, h: 28, text: 'Voltar   •   Ajustes', size: 18, color: '0x63728AFF' });
+    S.label(root, { x: 104, y: 956, w: 560, h: 28, text: 'Voltar   •   Ajustes', size: 18, color: '0x7C8797FF' });
 
     S.el(root, { x: 704, y: 180, w: 1152, h: 830, className: 'premium-card' });
-    this.listTitle = S.label(root, { x: 744, y: 212, w: 1072, h: 28, size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.08em' });
+    this.listTitle = S.label(root, { x: 744, y: 212, w: 1072, h: 28, size: 20, weight: 500, color: '0x8C97A8FF' });
     this.lockedHint = S.label(root, { x: 744, y: 262, w: 1072, h: 34, size: 24, text: 'Digite o PIN para gerenciar categorias.' });
     this.rows = [];
     for (var r = 0; r < LIST_ROWS; r++) {
@@ -44,7 +44,7 @@
       row.innerHTML = '<span class="icon" style="width:22px;height:22px;flex:none"></span><span class="pr-label"></span><span class="pr-badge"></span><span class="pr-state"></span>';
       this.rows.push(row);
     }
-    this.scopeStatus = S.label(root, { x: 744, y: 940, w: 1072, h: 56, size: 20, lineHeight: 28, lines: 2, color: '0x8894A8FF', text: 'Bloqueios são separados por lista ativa.' });
+    this.scopeStatus = S.label(root, { x: 744, y: 940, w: 1072, h: 56, size: 20, lineHeight: 28, lines: 2, color: '0x8C97A8FF', text: 'Bloqueios são separados por lista ativa.' });
 
     this.pin = ''; this.pinMode = 'unlock'; this.pendingPin = '';
     this.categories = []; this.items = []; this.mode = 'categories'; this.selected = 0; this.keyIndex = 0; this.hasFocus = false;
@@ -225,7 +225,7 @@
     var unlocked = P.sessionUnlocked();
     var entries = this.mode === 'items' ? this.items : ['__adult__'].concat(this.categories);
     var protectedCount = P.protectedCount(this.categories);
-    this.listTitle.textContent = this.mode === 'items' ? 'CANAIS E TÍTULOS' : 'CATEGORIAS DA LISTA   •   ' + protectedCount + (protectedCount === 1 ? ' PROTEGIDA' : ' PROTEGIDAS');
+    this.listTitle.textContent = this.mode === 'items' ? 'Canais e títulos' : 'Categorias da lista   •   ' + protectedCount + (protectedCount === 1 ? ' protegida' : ' protegidas');
     S.show(this.lockedHint, !unlocked || !entries.length);
     this.lockedHint.textContent = !unlocked ? 'Digite o PIN para gerenciar categorias.' : 'Nenhum item recebido da lista atual.';
     var catLocks = P.categoryLocks(), itemLocks = P.itemLocks();
@@ -238,23 +238,23 @@
       if (entry === '__adult__') {
         var on = P.adultProtection();
         row.children[0].innerHTML = EP.iconSvg('lock');
-        row.children[0].style.color = on ? '#00d7ff' : '#63728a';
+        row.children[0].style.color = on ? '#7fb2ff' : '#7c8797';
         row.children[1].textContent = 'Proteger conteúdo adulto';
         row.children[2].style.display = 'none';
-        row.children[3].textContent = on ? 'LIGADO' : 'DESLIGADO';
-        row.children[3].style.color = on ? '#00d7ff' : '#63728a';
+        row.children[3].textContent = on ? 'Ligado' : 'Desligado';
+        row.children[3].style.color = on ? '#7fb2ff' : '#7c8797';
         S.focus(row, first + r === this.selected && this.hasFocus);
         continue;
       }
       var locked = this.mode === 'items' ? P.isItemLocked(entry.id, itemLocks) : P.isCategoryLocked(entry, catLocks);
       var auto = this.mode !== 'items' && P.isAutoCategory(entry);
       row.children[0].innerHTML = EP.iconSvg(locked ? 'lock' : 'check');
-      row.children[0].style.color = locked ? '#ff5c72' : '#16c784';
+      row.children[0].style.color = locked ? '#ff5a5f' : '#5ee0a8';
       row.children[1].textContent = this.mode === 'items' ? EP.displayTitle(entry.title) : entry;
       row.children[2].textContent = 'Automática';
       row.children[2].style.display = auto && locked ? 'inline-block' : 'none';
-      row.children[3].textContent = locked ? 'BLOQUEADO' : 'LIBERADO';
-      row.children[3].style.color = locked ? '#ff5c72' : '#63728a';
+      row.children[3].textContent = locked ? 'Bloqueado' : 'Liberado';
+      row.children[3].style.color = locked ? '#ff5a5f' : '#7c8797';
       S.focus(row, first + r === this.selected && this.hasFocus);
     }
     if (unlocked) this.scopeStatus.textContent = '←/→ alternar modo   •   ↑/↓ selecionar   •   OK bloquear/desbloquear   •   ' + EP.OPTIONS_LABEL + ' alterar PIN';

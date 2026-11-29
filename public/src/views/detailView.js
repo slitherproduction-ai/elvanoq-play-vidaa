@@ -18,21 +18,21 @@
     var root = this.root = S.group(parent, { className: 'layer', visible: false });
     var self = this;
     this.events = new EP.Emitter();
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x070B14FF' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     this.backdrop = S.el(root, { x: 0, y: 0, w: 1920, h: 1080, className: 'fade', css: 'background-size:cover;background-position:center top;opacity:0' });
-    S.el(root, { x: 0, y: 0, w: 1920, h: 1080, css: 'background:linear-gradient(90deg,rgba(7,11,20,0.97) 0%,rgba(7,11,20,0.86) 42%,rgba(7,11,20,0.4) 75%,rgba(7,11,20,0.25) 100%)' });
-    S.el(root, { x: 0, y: 440, w: 1920, h: 640, css: 'background:linear-gradient(rgba(7,11,20,0),rgba(7,11,20,0.94) 45%,#070b14)' });
-    S.el(root, { x: 0, y: 0, w: 1920, h: 220, css: 'background:linear-gradient(rgba(7,11,20,0.8),rgba(7,11,20,0))' });
+    S.el(root, { x: 0, y: 0, w: 1920, h: 1080, css: 'background:linear-gradient(90deg,rgba(8,11,17,0.97) 0%,rgba(8,11,17,0.86) 42%,rgba(8,11,17,0.4) 75%,rgba(8,11,17,0.25) 100%)' });
+    S.el(root, { x: 0, y: 440, w: 1920, h: 640, css: 'background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,0.94) 45%,#080b11)' });
+    S.el(root, { x: 0, y: 0, w: 1920, h: 220, css: 'background:linear-gradient(rgba(8,11,17,0.8),rgba(8,11,17,0))' });
 
-    S.el(root, { x: 1484, y: 134, w: 372, h: 552, css: 'border-radius:22px;background:#111b2d;border:1px solid rgba(244,248,255,0.14);box-shadow:0 24px 48px rgba(0,0,0,0.5)' });
-    this.poster = S.el(root, { x: 1490, y: 140, w: 360, h: 540, css: 'border-radius:17px;background-color:#0d1422;background-size:cover;background-position:center' });
-    this.posterFallback = S.label(root, { x: 1510, y: 380, w: 320, h: 80, size: 26, weight: 600, align: 'center', wrap: true, color: '0x8894A8FF' });
+    S.el(root, { x: 1484, y: 134, w: 372, h: 552, css: 'border-radius:22px;background:#141a26;border:1px solid rgba(238,242,248,0.14);box-shadow:0 24px 48px rgba(0,0,0,0.5)' });
+    this.poster = S.el(root, { x: 1490, y: 140, w: 360, h: 540, css: 'border-radius:17px;background-color:#10151f;background-size:cover;background-position:center' });
+    this.posterFallback = S.label(root, { x: 1510, y: 380, w: 320, h: 80, size: 26, weight: 600, align: 'center', wrap: true, color: '0x8C97A8FF' });
 
-    this.eyebrow = S.label(root, { x: 64, y: 140, w: 700, h: 30, size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.08em' });
+    this.eyebrow = S.label(root, { x: 64, y: 140, w: 700, h: 30, size: 20, weight: 500, color: '0x8C97A8FF' });
     this.title = S.label(root, { x: 64, y: 180, w: 1200, h: 84, size: 54, weight: 700, css: 'letter-spacing:-0.03em;text-shadow:0 4px 20px rgba(0,0,0,0.4)' });
-    this.meta = S.label(root, { x: 64, y: 268, w: 1200, h: 34, size: 20, color: '0xB6C2D6FF' });
-    this.genres = S.label(root, { x: 64, y: 306, w: 1200, h: 30, size: 20, color: '0x00D7FFFF' });
-    this.overview = S.label(root, { x: 64, y: 350, w: 1150, h: 160, size: 24, lineHeight: 36, lines: 4, color: '0xD6DEEBFF' });
+    this.meta = S.label(root, { x: 64, y: 268, w: 1200, h: 34, size: 20, color: '0xB8C1CEFF' });
+    this.genres = S.label(root, { x: 64, y: 306, w: 1200, h: 30, size: 20, color: '0x7FB2FFFF' });
+    this.overview = S.label(root, { x: 64, y: 350, w: 1150, h: 160, size: 24, lineHeight: 36, lines: 4, color: '0xD3D9E2FF' });
 
     this.buttons = [];
     var labels = ['Assistir', '', 'Assistir mais tarde', 'Trailer'];
@@ -42,18 +42,18 @@
       this.buttons.push(b);
     }
     this.buttons[1].className += ' btn-icon fav-button';
-    this.status = S.label(root, { x: 64, y: 628, w: 1150, h: 36, size: 20, color: '0x00D7FFFF' });
+    this.status = S.label(root, { x: 64, y: 628, w: 1150, h: 36, size: 20, color: '0x7FB2FFFF' });
 
     // Filmes: "Mais como este"
     this.similarTitle = S.label(root, { x: 64, y: 700, w: 900, h: 42, text: 'Mais como este', size: 26, weight: 600 });
-    this.similarHint = S.label(root, { x: 380, y: 708, w: 840, h: 30, size: 20, color: '0x8894A8FF', text: 'Da mesma categoria na sua lista' });
+    this.similarHint = S.label(root, { x: 380, y: 708, w: 840, h: 30, size: 20, color: '0x8C97A8FF', text: 'Da mesma categoria na sua lista' });
     // Séries: painel da temporada + cartões
-    this.seasonPanel = S.el(root, { x: 64, y: 660, w: 1150, h: 88, visible: false, css: 'border-radius:16px;background:#111b2d;border:1px solid rgba(190,222,255,0.10)' });
+    this.seasonPanel = S.el(root, { x: 64, y: 660, w: 1150, h: 88, visible: false, css: 'border-radius:16px;background:#141a26;border:1px solid rgba(238,242,248,0.10)' });
     this.seasonLabel = S.label(root, { x: 92, y: 670, w: 1100, h: 38, size: 26, weight: 600, visible: false });
-    this.seasonHint = S.label(root, { x: 92, y: 710, w: 1100, h: 30, size: 20, color: '0x8894A8FF', visible: false });
+    this.seasonHint = S.label(root, { x: 92, y: 710, w: 1100, h: 30, size: 20, color: '0x8C97A8FF', visible: false });
     var lower = S.el(root, { x: 44, y: 0, w: 1876, h: 1080, css: 'overflow:hidden;pointer-events:none' });
     this.strip = S.el(lower, { x: 20, y: 786, w: 12000, h: 280, className: 'scroller', css: 'pointer-events:auto' });
-    this.episodeHint = S.label(root, { x: 64, y: 1036, w: 1150, h: 30, size: 20, color: '0x8894A8FF', visible: false });
+    this.episodeHint = S.label(root, { x: 64, y: 1036, w: 1150, h: 30, size: 20, color: '0x8C97A8FF', visible: false });
 
     this.item = null; this.seasons = null; this.episodes = null; this.similar = [];
     this.zone = 'actions'; this.action = 0; this.seasonIndex = 0; this.cardIndex = 0; this.trailerUrl = '';
@@ -68,7 +68,7 @@
     this.seasons = null; this.episodes = null; this.trailerUrl = '';
     this.zone = 'actions'; this.action = 0; this.seasonIndex = 0; this.cardIndex = 0;
     this.similar = item.type === 'series' ? [] : (similar || []).slice(0, 12);
-    this.eyebrow.textContent = 'DETALHES';
+    this.eyebrow.textContent = this.isSeries() ? 'Série' : 'Filme';
     this.title.textContent = EP.displayTitle(item.title);
     this.meta.textContent = item.category + '   •   Conteúdo da sua lista';
     this.genres.textContent = '';
@@ -167,7 +167,7 @@
   DetailView.prototype.episodeCard = function (ep, index) {
     var self = this;
     var box = S.el(this.strip, { x: index * (CARD_W + CARD_GAP), y: 0, w: CARD_W, h: CARD_H + 92 });
-    var img = S.el(box, { x: 0, y: 0, w: CARD_W, h: CARD_H, className: 'poster has-art', css: 'border-radius:12px;background-image:linear-gradient(135deg,#1a2b4a,#0d1422 70%)' });
+    var img = S.el(box, { x: 0, y: 0, w: CARD_W, h: CARD_H, className: 'poster has-art', css: 'border-radius:12px;background-image:linear-gradient(135deg,#1a2b4a,#10151f 70%)' });
     var art = ep.image || this.item.backdrop || this.item.logo;
     if (art) { S.setPoster(img, art, 'still'); img.style.backgroundSize = 'cover'; }
     var saved = EP.find(LS.load().continue_watching, function (x) { return x.id === self.episodeId(ep); });
@@ -176,7 +176,7 @@
       var fill = document.createElement('div'); fill.className = 'progress-fill'; fill.style.width = Math.round(100 * saved.progress_seconds / saved.duration_seconds) + '%';
       track.appendChild(fill); img.appendChild(track);
     }
-    S.label(box, { x: 0, y: CARD_H + 11, w: CARD_W, h: 26, text: 'EPISÓDIO ' + ep.number, size: 18, weight: 700, color: '0x00D7FFFF', css: 'letter-spacing:0.06em' });
+    S.label(box, { x: 0, y: CARD_H + 11, w: CARD_W, h: 26, text: 'Episódio ' + ep.number, size: 20, weight: 500, color: '0x8C97A8FF' });
     S.label(box, { x: 0, y: CARD_H + 37, w: CARD_W, h: 56, text: ep.name || 'Episódio', size: 20, weight: 500, lineHeight: 26, lines: 2 });
     img.addEventListener('click', function () { self.zone = 'episodes'; self.cardIndex = index; self.updateFocus(); self.playEpisode(); });
     return img;
@@ -188,7 +188,7 @@
     var p = S.el(box, { x: 0, y: 0, w: REC_W, h: REC_H, className: 'poster' + (item.logo ? ' has-art' : '') });
     if (item.logo) { S.setPoster(p, item.logo); p.style.backgroundSize = 'cover'; }
     var fb = document.createElement('div'); fb.className = 'tile-fallback'; fb.textContent = EP.displayTitle(item.title); p.appendChild(fb);
-    S.label(box, { x: 2, y: REC_H + 12, w: REC_W - 4, h: 26, text: EP.displayTitle(item.title), size: 18, color: '0x8894A8FF' });
+    S.label(box, { x: 2, y: REC_H + 12, w: REC_W - 4, h: 26, text: EP.displayTitle(item.title), size: 18, color: '0x8C97A8FF' });
     p.addEventListener('click', function () { self.events.emit('selectedItem', item); });
     return p;
   };
@@ -227,7 +227,7 @@
 
   DetailView.prototype.updateFocus = function () {
     for (var i = 0; i < this.buttons.length; i++) S.focus(this.buttons[i], this.zone === 'actions' && i === this.action);
-    this.seasonPanel.style.boxShadow = this.zone === 'seasons' ? '0 0 0 6px #00d7ff' : 'none';
+    this.seasonPanel.style.boxShadow = this.zone === 'seasons' ? '0 0 0 6px #7fb2ff' : 'none';
     for (i = 0; i < (this.cards || []).length; i++) S.focus(this.cards[i], this.zone === 'episodes' && i === this.cardIndex);
     var stride = this.seasons ? CARD_W + CARD_GAP : REC_W + REC_GAP, visible = this.seasons ? CARDS : 10;
     var offset = this.zone === 'episodes' ? Math.max(0, this.cardIndex - visible + 1) : 0;

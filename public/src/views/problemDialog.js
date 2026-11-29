@@ -6,7 +6,7 @@
 (function (EP) {
   'use strict';
   var S = EP.Stage;
-  var AMBER = '#F5B83D', GREEN = '#16C784', RED = '#FF8A8A', MUTED = '#A9B4C7';
+  var AMBER = '#E8B44C', GREEN = '#5EE0A8', RED = '#FF8A8A', MUTED = '#A9B4C7';
   var SVG = {
     warning: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/>',
     ok: '<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="2.6"/>',
@@ -43,31 +43,31 @@
     var checks = '';
     for (i = 0; i < problem.checks.length; i++) {
       var c = problem.checks[i], color = c.state === 'ok' ? GREEN : c.state === 'fail' ? RED : MUTED;
-      checks += '<div style="flex:1;border-radius:20px;background:#141F33;padding:24px;' + (i ? 'margin-left:16px;' : '') + '">' +
+      checks += '<div style="flex:1;border-radius:20px;background:#161C27;padding:24px;' + (i ? 'margin-left:16px;' : '') + '">' +
         '<div style="display:flex;align-items:center;font-size:19px;font-weight:600;color:' + color + '">' + icon(c.state, 20, color) + '<span style="margin-left:10px">' + esc(t(c.label)) + '</span></div>' +
         '<div style="margin-top:10px;font-size:20px;color:' + MUTED + '">' + esc(t(c.detail)) + '</div></div>';
     }
     var buttons = '';
     for (i = 0; i < actions.length; i++) {
       buttons += '<div class="pd-btn" style="' + (i ? 'margin-left:16px;' : '') + 'flex:' + (actions[i].primary ? '1.3' : '1') + ';height:80px;border-radius:20px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:24px;' +
-        (actions[i].primary ? 'background:#F4F8FF;color:#070B14;font-weight:700;border:3px solid #F4F8FF;' : 'background:#141F33;color:#F4F8FF;font-weight:600;border:1.5px solid rgba(136,148,168,0.35);') + '">' + esc(t(actions[i].label)) + '</div>';
+        (actions[i].primary ? 'background:#EEF2F8;color:#080B11;font-weight:700;border:3px solid #EEF2F8;' : 'background:#161C27;color:#EEF2F8;font-weight:600;border:1.5px solid rgba(136,148,168,0.35);') + '">' + esc(t(actions[i].label)) + '</div>';
     }
 
     var root = this.root = S.group(stage, { className: 'layer' });
     var html =
-      '<div style="width:1120px;box-sizing:border-box;border-radius:36px;background:#0E1524;border:1px solid rgba(136,148,168,0.22);padding:64px;font-family:Inter,sans-serif;color:#F4F8FF">' +
+      '<div style="width:1120px;box-sizing:border-box;border-radius:36px;background:#10151F;border:1px solid rgba(136,148,168,0.22);padding:64px;font-family:Inter,sans-serif;color:#EEF2F8">' +
         '<div style="display:flex;align-items:flex-start">' +
           '<div style="width:96px;height:96px;flex-shrink:0;border-radius:28px;background:rgba(245,184,61,0.14);display:flex;align-items:center;justify-content:center">' + icon('warning', 48, AMBER) + '</div>' +
           '<div style="margin-left:32px;flex:1">' +
-            '<div style="font-size:18px;font-weight:600;letter-spacing:2.4px;color:' + AMBER + '">' + esc(t('A LISTA NÃO ABRIU')) + '</div>' +
+            '<div style="font-size:20px;font-weight:500;color:' + AMBER + '">' + esc(t('A lista não abriu')) + '</div>' +
             '<div style="margin-top:12px;font-size:46px;line-height:54px;font-weight:700;letter-spacing:-0.8px">' + esc(t(problem.title)) + '</div>' +
-            '<div style="margin-top:12px;font-size:24px;line-height:36px;color:#C9D2E0">' + esc(t(problem.message)) + '</div>' +
+            '<div style="margin-top:12px;font-size:24px;line-height:36px;color:#B8C1CE">' + esc(t(problem.message)) + '</div>' +
           '</div>' +
         '</div>' +
         (checks ? '<div style="display:flex;margin-top:36px">' + checks + '</div>' : '') +
-        '<div style="margin-top:36px;border-radius:20px;background:rgba(20,125,255,0.1);border:1px solid rgba(20,125,255,0.3);padding:26px 30px">' +
+        '<div style="margin-top:36px;border-radius:20px;background:rgba(47,123,255,0.1);border:1px solid rgba(47,123,255,0.3);padding:26px 30px">' +
           '<div style="font-size:21px;font-weight:700">' + esc(t('O que fazer')) + '</div>' +
-          '<div style="margin-top:8px;font-size:21px;line-height:32px;color:#C9D2E0">' + esc(t(problem.advice)) + '</div>' +
+          '<div style="margin-top:8px;font-size:21px;line-height:32px;color:#B8C1CE">' + esc(t(problem.advice)) + '</div>' +
         '</div>' +
         '<div class="pd-actions" style="display:flex;margin-top:36px">' + buttons + '</div>' +
       '</div>';
@@ -82,10 +82,10 @@
   ProblemDialog.prototype.render = function () {
     for (var i = 0; i < this.buttons.length; i++) {
       var node = this.buttons[i], primary = this.actions[i].primary, focused = i === this.selected;
-      if (primary) node.style.boxShadow = focused ? '0 0 0 8px rgba(244,248,255,0.1)' : 'none';
+      if (primary) node.style.boxShadow = focused ? '0 0 0 8px rgba(238,242,248,0.1)' : 'none';
       else {
-        node.style.border = focused ? '3px solid #F4F8FF' : '1.5px solid rgba(136,148,168,0.35)';
-        node.style.background = focused ? '#1A2438' : '#141F33';
+        node.style.border = focused ? '3px solid #EEF2F8' : '1.5px solid rgba(136,148,168,0.35)';
+        node.style.background = focused ? '#1A1F29' : '#161C27';
       }
     }
   };

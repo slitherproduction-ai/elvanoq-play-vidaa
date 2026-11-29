@@ -12,13 +12,13 @@
     this.opts = opts || {};
     this.closed = false;
     var root = this.root = S.group(stage, { className: 'layer kb-backdrop' });
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x02070DCC' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x05070BCC' });
     var height = 176 + ROWS * ROW_H;
     var top = Math.round((1080 - height) / 2);
     S.el(root, { x: 460, y: top, w: 1000, h: height, className: 'premium-card', css: 'background:rgba(11,18,30,0.97)' });
-    S.el(root, { x: 460, y: top, w: 1000, h: 160, css: 'border-radius:16px 16px 0 0;background:linear-gradient(rgba(20,125,255,0.22),rgba(20,125,255,0))' });
+    S.el(root, { x: 460, y: top, w: 1000, h: 160, css: 'border-radius:16px 16px 0 0;background:linear-gradient(rgba(47,123,255,0.22),rgba(47,123,255,0))' });
     S.label(root, { x: 508, y: top + 40, w: 904, h: 44, text: this.opts.title || '', size: 32, weight: 700 });
-    this.subtitle = S.label(root, { x: 508, y: top + 90, w: 904, h: 30, text: this.opts.subtitle || '', size: 20, color: '0x8894A8FF' });
+    this.subtitle = S.label(root, { x: 508, y: top + 90, w: 904, h: 30, text: this.opts.subtitle || '', size: 20, color: '0x8C97A8FF' });
     this.rows = [];
     for (var i = 0; i < ROWS; i++) {
       var row = S.el(root, { x: 492, y: top + 140 + i * ROW_H, w: 936, h: ROW_H - 8, className: 'premium-row' });
@@ -26,8 +26,8 @@
       (function (index) { row.addEventListener('click', function () { self.selected = self.offset + index; self.choose(); }); }(i));
       this.rows.push(row);
     }
-    this.empty = S.label(root, { x: 508, y: top + 160, w: 904, h: 60, size: 24, color: '0xB8C4D6FF' });
-    S.label(root, { x: 508, y: top + height - 34, w: 904, h: 24, text: '↑/↓ escolher   •   OK confirmar   •   Voltar fechar', size: 18, color: '0x63728AFF' });
+    this.empty = S.label(root, { x: 508, y: top + 160, w: 904, h: 60, size: 24, color: '0xB8C1CEFF' });
+    S.label(root, { x: 508, y: top + height - 34, w: 904, h: 24, text: '↑/↓ escolher   •   OK confirmar   •   Voltar fechar', size: 18, color: '0x7C8797FF' });
     this.selected = 0; this.offset = 0;
     this.setItems(this.opts.items || [], this.opts.emptyText, this.opts.loading);
   }
