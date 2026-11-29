@@ -51,6 +51,9 @@
           poster: firstText(info.cover_big, info.movie_image, info.cover, item.logo),
           backdrop: firstBackdrop(info.backdrop_path),
           duration: firstText(info.duration),
+          duration_secs: Number(info.duration_secs) || 0,
+          director: firstText(info.director),
+          cast: firstText(info.cast, info.actors),
           trailer_url: httpsTrailer(info),
           seasons: []
         };
