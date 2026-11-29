@@ -426,24 +426,43 @@
     'Pesquise categorias e canais na TV ao Vivo: suba até o campo no topo de cada coluna.',
     'Reconexão mais estável: o vídeo só é reiniciado depois que começou a tocar.'
   ];
+  /* Sobre — canvas SobreAutoralTV (× 1,45): à esquerda a marca, "Versão X" e o
+   * estado; à direita O que mudou, mais novidades da versão e a ficha. */
   function AboutPage(parent) {
-    var page = premiumPage(parent, 'Sobre', 'ELVANOQ Play para TVs VIDAA');
-    this.root = page.root;
-    S.el(this.root, { x: 64, y: 176, w: 872, h: 520, className: 'premium-card' });
-    S.poster(this.root, { x: 112, y: 222, w: 360, h: 120, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' }).style.backgroundPosition = 'left center';
-    this.version = S.label(this.root, { x: 112, y: 370, w: 776, h: 40, size: 30, weight: 700 });
-    S.label(this.root, { x: 112, y: 420, w: 776, h: 200, size: 22, lineHeight: 34, lines: 6, color: '0xB8C1CEFF', text: 'Player de vídeo para listas autorizadas pelo usuário. O ELVANOQ Play não vende nem fornece canais, filmes ou séries: o conteúdo vem da lista que você conecta pelo Portal ou pelo código do servidor.' });
-    S.label(this.root, { x: 112, y: 632, w: 776, h: 30, size: 20, color: '0x7FB2FFFF', text: 'elvanoqplay.app' });
-    groupLabel(this.root, 992, 176, 'Novidades da ' + EP.VERSION);
-    S.el(this.root, { x: 984, y: 210, w: 872, h: 486, className: 'premium-card' });
-    // Só as 6 mais recentes cabem no cartão (as demais passavam por cima de Privacidade).
-    for (var i = 0; i < NEWS.length && i < 6; i++) {
-      S.el(this.root, { x: 1024, y: 252 + i * 72, w: 10, h: 10, css: 'border-radius:5px;background:#7fb2ff' });
-      S.label(this.root, { x: 1052, y: 238 + i * 72, w: 772, h: 64, size: 21, lineHeight: 30, lines: 2, text: NEWS[i] });
+    var root = this.root = S.group(parent, { className: 'layer' });
+    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
+    S.el(root, { x: 0, y: 0, w: 724, h: 760, css: 'background:url(images/elvanoq-login-tv-backdrop.jpg) center 30%/cover no-repeat;opacity:0.45' });
+    S.el(root, { x: 0, y: 0, w: 724, h: 1080, css: 'background:linear-gradient(rgba(8,11,17,0.35),rgba(8,11,17,0.6) 40%,#080B11 72%)' });
+    S.el(root, { x: 724, y: 0, w: 1, h: 1080, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(root, { x: 70, y: 43, w: 400, h: 28, text: 'Voltar · Ajustes', size: 20, color: '0x8C97A8FF' });
+    S.poster(root, { x: 500, y: 40, w: 160, h: 30, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' }).style.backgroundPosition = 'right center';
+    var ring = S.el(root, { x: 70, y: 760, w: 72, h: 72, css: 'border-radius:36px;border:2px solid rgba(238,242,248,0.85);box-sizing:border-box;background:url(images/elvanoq-mark.png) center/38px no-repeat' });
+    void ring;
+    S.label(root, { x: 162, y: 768, w: 520, h: 30, text: 'ELVANOQ Play', size: 22, weight: 600 });
+    S.label(root, { x: 162, y: 798, w: 520, h: 26, text: 'para TVs VIDAA', size: 20, color: '0x8C97A8FF' });
+    this.version = S.label(root, { x: 70, y: 852, w: 640, h: 66, size: 56, weight: 700, css: 'letter-spacing:-0.02em' });
+    this.state = S.label(root, { x: 70, y: 930, w: 640, h: 28, size: 21, color: '0xB8C1CEFF', text: 'Esta TV recebe as atualizações automaticamente.' });
+    S.label(root, { x: 70, y: 986, w: 640, h: 28, size: 20, color: '0x8C97A8FF', text: 'elvanoqplay.app' });
+
+    var X = 784, W = 1072;
+    S.el(root, { x: X, y: 54, w: W, h: 1, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(root, { x: X, y: 92, w: W, h: 26, text: 'O que mudou', size: 20, color: '0x8C97A8FF' });
+    S.label(root, { x: X, y: 132, w: W, h: 76, size: 30, weight: 600, lineHeight: 38, lines: 2, text: NEWS[0] || '' });
+    S.el(root, { x: X, y: 230, w: W, h: 1, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(root, { x: X, y: 264, w: W, h: 26, text: 'Também nesta versão', size: 20, color: '0x8C97A8FF' });
+    for (var i = 1; i < NEWS.length && i < 6; i++) {
+      var y = 306 + (i - 1) * 70;
+      if (i > 1) S.el(root, { x: X, y: y - 8, w: W, h: 1, css: 'background:rgba(238,242,248,0.07)' });
+      S.label(root, { x: X, y: y, w: W, h: 60, size: 21, lineHeight: 30, lines: 2, color: '0xB8C1CEFF', text: NEWS[i] });
     }
-    groupLabel(this.root, 72, 730, 'Privacidade');
-    S.el(this.root, { x: 64, y: 764, w: 1792, h: 200, className: 'premium-card' });
-    S.label(this.root, { x: 112, y: 796, w: 1700, h: 140, size: 21, lineHeight: 32, lines: 4, color: '0xB8C1CEFF', text: 'A identificação da TV sai do aparelho só como um resumo criptográfico (SHA-256). Usuário e senha da lista não aparecem na tela nem em registros. Favoritos, progresso, PIN (protegido) e preferências ficam guardados apenas nesta TV. Fonte Inter sob a licença SIL Open Font License.' });
+    S.el(root, { x: X, y: 666, w: W, h: 1, css: 'background:rgba(238,242,248,0.10)' });
+    S.label(root, { x: X, y: 700, w: W, h: 26, text: 'Ficha do aplicativo', size: 20, color: '0x8C97A8FF' });
+    var facts = [['Versão', EP.VERSION], ['Aparelho', 'TVs VIDAA'], ['Distribuição', 'Media Station X'], ['Suporte', 'elvanoqplay.app']];
+    for (i = 0; i < facts.length; i++) {
+      S.label(root, { x: X + i * 272, y: 748, w: 260, h: 26, size: 19, color: '0x8C97A8FF', text: facts[i][0] });
+      S.label(root, { x: X + i * 272, y: 776, w: 260, h: 32, size: 24, weight: 600, text: facts[i][1], color: i === 3 ? '0x7FB2FFFF' : '0xEEF2F8FF' });
+    }
+    S.label(root, { x: X, y: 860, w: W, h: 160, size: 19, lineHeight: 28, lines: 5, color: '0x8C97A8FF', text: 'Player de vídeo para listas autorizadas pelo usuário. O ELVANOQ Play não vende nem fornece canais, filmes ou séries. A identificação da TV sai do aparelho só como um resumo criptográfico; usuário e senha da lista ficam só nesta TV.' });
   }
   AboutPage.prototype.show = function (visible) { S.show(this.root, visible); if (visible) this.version.textContent = 'Versão ' + EP.VERSION; };
   AboutPage.prototype.handleKey = function () { return true; };

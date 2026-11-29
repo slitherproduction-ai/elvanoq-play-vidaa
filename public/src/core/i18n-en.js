@@ -3,6 +3,14 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "Voltar · Ajustes": "Back · Settings",
+    "O que mudou": "What's new",
+    "Também nesta versão": "Also in this version",
+    "Ficha do aplicativo": "App details",
+    "Suporte": "Support",
+    "Esta TV recebe as atualizações automaticamente.": "This TV gets updates automatically.",
+    "para {0}": "for {0}",
+    "Player de vídeo para listas autorizadas pelo usuário. O ELVANOQ Play não vende nem fornece canais, filmes ou séries. A identificação da TV sai do aparelho só como um resumo criptográfico; usuário e senha da lista ficam só nesta TV.": "Video player for lists authorized by the user. ELVANOQ Play does not sell or provide channels, movies or series. The TV's ID leaves the device only as a cryptographic digest; the list's username and password stay on this TV.",
     "Recebida do Portal": "Received from the Portal",
     "Acesso por código do servidor · Xtream": "Server code access · Xtream",
     "Em uso · {0}": "In use · {0}",
