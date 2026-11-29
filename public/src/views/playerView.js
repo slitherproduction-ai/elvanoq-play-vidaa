@@ -51,20 +51,20 @@
 
     // OSD com a geometria do PlayerView.xml do Roku 0.1.88.
     var osd = this.osd = S.group(root, { className: 'layer' });
-    S.rect(osd, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B1133' });
-    S.el(osd, { x: 0, y: 0, w: 1920, h: 240, css: 'background:linear-gradient(rgba(8,11,17,0.92),rgba(8,11,17,0))' });
-    S.el(osd, { x: 0, y: 440, w: 1920, h: 640, css: 'background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,0.82) 45%,rgba(8,11,17,0.97))' });
+    // Canvas PlayerAoVivoTV/PlayerFilmeTV: degradê escuro forte em cima e embaixo.
+    S.el(osd, { x: 0, y: 0, w: 1920, h: 1080, css: 'background:linear-gradient(rgba(5,8,13,0.88) 0%,rgba(5,8,13,0.45) 14%,rgba(5,8,13,0) 28%,rgba(5,8,13,0) 34%,rgba(5,8,13,0.62) 56%,rgba(5,8,13,0.9) 76%,rgba(5,8,13,0.97) 100%)' });
     this.backLabel = S.el(osd, { x: 0, y: 0, w: 1, h: 1, visible: false });
     this.logo = S.el(osd, { x: 64, y: 664, w: 108, h: 72, visible: false, css: 'border-radius:12px;background:#141a26 center/contain no-repeat' });
-    this.hint = S.label(osd, { x: 64, y: 52, w: 1400, h: 34, text: 'OK: controles   •   Voltar: sair', size: 22, color: '0xB8C1CEFF' });
+    this.hint = S.label(osd, { x: 81, y: 43, w: 1400, h: 30, text: 'Voltar', size: 22, color: '0xAEB7C4FF' });
     // Relógio e, em filmes e episódios, "termina às" (redesign de TV).
-    this.contentBadge = S.label(osd, { x: 1056, y: 52, w: 800, h: 34, text: '', size: 22, weight: 600, align: 'right', color: '0xEEF2F8FF' });
-    this.nowPlaying = S.label(osd, { x: 64, y: 752, w: 800, h: 26, text: 'Reproduzindo', size: 20, weight: 500, color: '0x8C97A8FF' });
-    this.title = S.label(osd, { x: 64, y: 784, w: 1500, h: 56, size: 42, weight: 700, css: 'letter-spacing:-0.015em' });
-    this.liveGuideLabel = S.label(osd, { x: 64, y: 846, w: 1500, h: 32, size: 22, weight: 500, color: '0xD3D9E2FF', visible: false });
-    this.timeline = S.el(osd, { x: 64, y: 898, w: 1792, h: 6, className: 'timeline', html: '<div class="fill" style="width:0"></div>' });
+    this.contentBadge = S.label(osd, { x: 1339, y: 43, w: 500, h: 30, text: '', size: 22, weight: 600, align: 'right', color: '0xEEF2F8FF' });
+    this.nowPlaying = S.label(osd, { x: 81, y: 749, w: 1200, h: 28, text: 'Reproduzindo', size: 22, color: '0xB8C1CEFF' });
+    this.title = S.label(osd, { x: 81, y: 786, w: 1600, h: 56, size: 46, weight: 700, css: 'letter-spacing:-0.02em' });
+    this.liveGuideLabel = S.label(osd, { x: 81, y: 834, w: 900, h: 32, size: 25, weight: 600, visible: false });
+    this.liveNextLabel = S.label(osd, { x: 939, y: 838, w: 900, h: 28, size: 20, align: 'right', color: '0x8C97A8FF', visible: false });
+    this.timeline = S.el(osd, { x: 81, y: 874, w: 1758, h: 6, className: 'timeline', html: '<div class="fill" style="width:0"></div>' });
     this.timelineProgress = this.timeline.firstChild;
-    this.timelineKnob = S.el(osd, { x: 52, y: 889, w: 24, h: 24, className: 'timeline-knob', visible: false });
+    this.timelineKnob = S.el(osd, { x: 70, y: 866, w: 23, h: 23, className: 'timeline-knob', visible: false });
     // Magic Remote: clicar na barra salta para aquele ponto.
     this.timeline.addEventListener('click', function (event) {
       if (!self.hasTimeline()) return;
@@ -75,8 +75,10 @@
       self.commitTimelineSeek();
       self.showOsd();
     });
-    this.timeLabel = S.label(osd, { x: 64, y: 914, w: 700, h: 30, size: 22, weight: 600 });
-    this.trackStatus = S.label(osd, { x: 856, y: 914, w: 1000, h: 30, size: 20, align: 'right', color: '0x8C97A8FF' });
+    this.timeLabel = S.label(osd, { x: 81, y: 895, w: 600, h: 26, size: 20, weight: 600 });
+    this.timeCenter = S.label(osd, { x: 660, y: 895, w: 600, h: 26, size: 20, align: 'center', color: '0x8C97A8FF' });
+    this.timeRight = S.label(osd, { x: 1239, y: 895, w: 600, h: 26, size: 20, align: 'right', color: '0x8C97A8FF' });
+    this.trackStatus = S.label(osd, { x: 0, y: 0, w: 1, h: 1, visible: false });
     this.trackPanelTitle = document.createElement('span');
     this.trackPanelValue = document.createElement('span');
     var defs = ['-10s', 'Pausar', '+10s', 'Áudio', 'Legendas', 'Fonte'];
@@ -133,7 +135,7 @@
     var self = this;
     function on(name, fn) { v.addEventListener(name, function (e) { if (v === self.video) fn(e); }); }
     on('playing', function () { self.onPlaying(); });
-    on('pause', function () { self.waitingAt = 0; if (!v.ended && !self.failed) { S.setButton(self.controlLabels[1], '', 'Retomar'); self.showOsd(); } });
+    on('pause', function () { self.waitingAt = 0; if (!v.ended && !self.failed) { self.setPlayControl('Retomar'); self.showOsd(); } });
     on('waiting', function () {
       if (self.loadToken && self.loadToken.started && !self.userPaused && !v.seeking && Date.now() >= (self.seekGraceUntil || 0) && !self.waitingAt) self.waitingAt = Date.now();
       if (self.hint.textContent !== STALL_TEXT) self.hint.textContent = 'Carregando stream…';
@@ -172,10 +174,8 @@
   PlayerView.prototype.updateClockBadge = function () {
     if (!this.contentBadge) return;
     var now = new Date(), text = clockOf(now), v = this.video;
-    if (this.hasTimeline() && v.currentTime >= 0) {
-      var rate = v.playbackRate || 1, remaining = Math.max(0, v.duration - v.currentTime) / rate;
-      if (remaining > 0) text += '   •   termina às ' + clockOf(new Date(now.getTime() + remaining * 1000));
-    }
+    // Canvas: só o relógio no alto; "Termina às" vai para a linha do tempo.
+    void v;
     this.contentBadge.textContent = text;
   };
 
@@ -195,7 +195,7 @@
     this.userPaused = false;
     if (this.isLive()) LF.remember(LF.formatOf(this.currentUrl)); // "Automático": lembra o que abriu
     if (this.hint.textContent === STALL_TEXT) this.hint.textContent = this.defaultHint();
-    S.setButton(this.controlLabels[1], '', 'Pausar');
+    this.setPlayControl('Pausar');
     if (this.shouldRestorePosition && this.content.resumePosition > 0) {
       // O ponto salvo já foi aplicado no loadedmetadata (Roku 1.1.1: PlayStart).
       // Só se a TV ignorou aquele salto é que ele é feito aqui.
@@ -235,7 +235,7 @@
   };
 
   PlayerView.prototype.defaultHint = function () {
-    return this.isLive() ? '↑/↓: trocar canal  •  OK › ♥ Favoritar  •  Voltar: sair' : 'OK: controles  •  Voltar: sair';
+    return this.isLive() && !this.isCatchup() ? 'Voltar · Lista de canais' : 'Voltar';
   };
 
   /* content: { streamUrl, id, title, category, resumePosition, persistEnabled,
@@ -252,7 +252,7 @@
     var hasLogo = !!(content.logo && content.liveQueue && content.liveQueue.length);
     S.show(this.logo, hasLogo);
     if (hasLogo) S.setPoster(this.logo, content.logo);
-    this.nowPlaying.textContent = content.liveQueue && content.liveQueue.length ? 'Ao vivo' : (content.nextEpisode ? 'Episódio' : 'Reproduzindo');
+    this.renderNowPlaying(content.liveQueue && content.liveQueue.length ? 'Ao vivo' : (content.nextEpisode ? 'Episódio' : 'Filme'));
     this.skipIntroAvailable = content.skipIntroEnd > 0;
     this.subtitlesDisabled = false;
     this.lastPersistedSecond = -30;
@@ -278,14 +278,14 @@
       return;
     }
     var url = content.streamUrl;
-    if (this.isCatchup()) { url = content.catchupUrls[0]; this.nowPlaying.textContent = 'Revendo'; }
+    if (this.isCatchup()) { url = content.catchupUrls[0]; this.renderNowPlaying('Revendo'); }
     else if (this.isLive()) url = LF.apply(url);
     var adopted = !!content.adoptedUrl && content.adoptedUrl === url;
     this.openMark = { kind: this.openKind(), at: content.requestedAt || new Date().getTime(), adopted: adopted };
     if (adopted) this.continueAdopted(url); else this.load(url);
     this.startWatchdog();
     this.hint.textContent = this.defaultHint();
-    if (this.isLive()) this.renderLiveGuide(); else S.show(this.liveGuideLabel, false);
+    if (this.isLive()) this.renderLiveGuide(); else { S.show(this.liveGuideLabel, false); S.show(this.liveNextLabel, false); }
     this.updateTimeline();
     this.showOsd();
     this.showOpeningCover(content);
@@ -348,13 +348,31 @@
     return !this.isCatchup() && this.liveRetries === 0 && !LF.preferred() ? OPEN_LIVE_FIRST_MS : OPEN_LIVE_MS;
   };
 
+  /* Linha acima do título: "● Ao vivo  101 · Filmes" ou "Filme · Categoria". */
+  PlayerView.prototype.renderNowPlaying = function (kind) {
+    var c = this.content || {}, node = this.nowPlaying;
+    node.textContent = '';
+    if (kind === 'Ao vivo') {
+      var live = document.createElement('span');
+      live.style.cssText = 'color:#EEF2F8;font-weight:600;margin-right:14px';
+      live.innerHTML = '<span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:#FF5A5F;margin-right:9px;vertical-align:2px"></span>';
+      live.appendChild(document.createTextNode('Ao vivo'));
+      node.appendChild(live);
+      var number = c.liveQueue && c.liveIndex >= 0 ? (c.liveIndex + 1) : '';
+      node.appendChild(document.createTextNode([number, c.category].filter(function (x) { return !!x; }).join(' · ')));
+      return;
+    }
+    node.textContent = [kind, c.category].filter(function (x) { return !!x; }).join(' · ');
+  };
+
+  /* Ao vivo: programa atual (à esquerda) e "A seguir · 19:30 Título" (à direita). */
   PlayerView.prototype.renderLiveGuide = function () {
     var guide = this.content && this.content.liveGuide;
-    if (!this.isLive() || !guide || !guide.now) { S.show(this.liveGuideLabel, false); return; }
-    var text = 'Agora  ' + G.programmeLabel(guide.now, '  ');
-    if (guide.next) text += '   •   SEGUINTE  ' + G.programmeLabel(guide.next, '  ');
-    this.liveGuideLabel.textContent = text;
+    if (!this.isLive() || !guide || !guide.now) { S.show(this.liveGuideLabel, false); S.show(this.liveNextLabel, false); return; }
+    this.liveGuideLabel.textContent = guide.now.title || '';
+    this.liveNextLabel.textContent = guide.next ? 'A seguir · ' + G.programmeLabel(guide.next, ' ') : '';
     S.show(this.liveGuideLabel, true);
+    S.show(this.liveNextLabel, !!guide.next);
   };
 
   PlayerView.prototype.setLiveGuide = function (guide) {
@@ -627,8 +645,14 @@
       this.showOsd();
       return true;
     }
-    if (key === 'left') { if (this.selectedControl > this.firstControl()) this.selectedControl--; this.updateControlFocus(); this.showOsd(); return true; }
-    if (key === 'right') { if (this.selectedControl < this.lastControl()) this.selectedControl++; this.updateControlFocus(); this.showOsd(); return true; }
+    if (key === 'left' || key === 'right') {
+      // Navega na ordem em que os botões aparecem (canvas: play, −10, +10, …).
+      var order = this.controlOrder(), pos = order.indexOf(this.selectedControl);
+      if (pos === -1) pos = 0;
+      pos = Math.max(0, Math.min(order.length - 1, pos + (key === 'right' ? 1 : -1)));
+      this.selectedControl = order[pos];
+      this.updateControlFocus(); this.showOsd(); return true;
+    }
     if ((key === 'up' || key === 'channelUp') && this.isLive()) { this.switchLiveChannel(-1); return true; }
     if ((key === 'down' || key === 'channelDown') && this.isLive()) { this.switchLiveChannel(1); return true; }
     if (key === 'options' && this.skipIntroAvailable && this.video.currentTime < this.content.skipIntroEnd) {
@@ -741,7 +765,7 @@
   PlayerView.prototype.setTimelineFocus = function (focused) {
     this.seekFocus = !!focused;
     if (this.timeline.classList) this.timeline.classList.toggle('focused', this.seekFocus);
-    S.show(this.timelineKnob, this.seekFocus);
+    S.show(this.timelineKnob, this.seekFocus || this.hasTimeline()); // canvas: bolinha sempre visível em filmes
     for (var i = 0; i < this.controlLabels.length; i++) S.focus(this.controlLabels[i], !this.seekFocus && i === this.selectedControl);
     this.refreshControlsHint();
   };
@@ -762,20 +786,85 @@
    * Na tela de erro o "Tentar" volta a aparecer. Rever programa mantém tudo. */
   PlayerView.prototype.liveNoSeek = function () { return this.isLive() && !this.isCatchup() && !this.failed; };
   PlayerView.prototype.firstControl = function () { return this.liveNoSeek() ? 3 : 0; };
+  /* Botões do canvas: filme = play, −10, +10 (redondos) à esquerda e Áudio,
+   * Legendas à direita; ao vivo = dica ▲▼ à esquerda e Áudio, Legendas, Fonte
+   * à direita. Na tela de erro os três da esquerda viram pílulas ("Tentar"). */
+  var ROUND = 75, PILL_H = 64, RIGHT_EDGE = 1839;
+  /* Voltar/avançar 10 s: seta circular (desenho simples, sem fonte de ícones). */
+  function SKIP_SVG(forward) {
+    var t = forward ? 'scale(-1,1) translate(-24,0)' : '';
+    return '<span class="icon" style="width:30px;height:30px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="' + t + '"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4.5h4.5"/></g></svg></span>';
+  }
+  var PILL_W = { 3: 160, 4: 196, 5: 210 };
+
+  PlayerView.prototype.controlOrder = function () {
+    var order = this.liveNoSeek() ? [3, 4] : [1, 0, 2, 3, 4];
+    if (this.hasSources()) order.push(5);
+    return order;
+  };
+
+  PlayerView.prototype.setPlayControl = function (state) {
+    this.playState = state;
+    var c = this.controlLabels[1];
+    if (state === 'Tentar' || this.failed) S.setButton(c, '', 'Tentar');
+    else S.setButton(c, state === 'Retomar' ? 'play' : 'pause', '');
+    c.setAttribute('aria-label', state);
+  };
+
   PlayerView.prototype.layoutControls = function () {
     if (!this.zapHint) return;
-    var live = this.liveNoSeek(), first = this.firstControl();
+    var live = this.liveNoSeek(), first = this.firstControl(), failed = !!this.failed;
+    var rowY = live ? 958 : 947, i;
     S.show(this.zapHint, live);
-    for (var i = 0; i < 5; i++) {
-      S.show(this.controlLabels[i], i >= first);
-      if (i >= first) S.move(this.controlLabels[i], live ? 340 + (i - 3) * 176 : 64 + i * 176, 958);
+    S.move(this.zapHint, 81, 958);
+    // Esquerda: −10 / play / +10.
+    var leftX = 81;
+    var leftOrder = [1, 0, 2];
+    for (i = 0; i < 3; i++) {
+      var idx = leftOrder[i], c = this.controlLabels[idx];
+      S.show(c, idx >= first);
+      if (idx < first) continue;
+      var round = !failed;
+      S.toggle(c, 'round-ctl', round);
+      c.style.width = (round ? ROUND : 150) + 'px';
+      c.style.height = (round ? ROUND : PILL_H) + 'px';
+      S.move(c, leftX, round ? rowY : rowY + 6);
+      leftX += (round ? ROUND : 150) + 12;
     }
-    var sourceX = live ? 340 + 2 * 176 : 64 + 5 * 176;
-    S.move(this.controlLabels[5], sourceX, 958);
-    // A lista de qualidade abre logo acima do botão Fonte, onde ele estiver.
-    if (this.sourcePanelBox) this.sourcePanelBox.style.left = sourceX + 'px';
-    if (this.sourcePanelArrow) S.move(this.sourcePanelArrow, sourceX + 66, 930);
+    if (!failed) {
+      this.controlLabels[0].innerHTML = SKIP_SVG(false); this.controlLabels[2].innerHTML = SKIP_SVG(true);
+      if (!this.controlLabels[1].querySelector || !this.controlLabels[1].querySelector('.icon')) this.setPlayControl(this.playState && this.playState !== 'Tentar' ? this.playState : 'Pausar');
+    } else { S.setButton(this.controlLabels[0], '', '−10s'); S.setButton(this.controlLabels[2], '', '+10s'); }
+    S.setButton(this.controlLabels[3], 'audio', 'Áudio');
+    S.setButton(this.controlLabels[4], 'subtitles', 'Legendas');
+    // A dica de teclas antiga não existe no canvas.
+    if (this.controls) this.controls.style.visibility = 'hidden';
+    // Direita: Áudio, Legendas e (ao vivo com fontes) Fonte, alinhados à margem.
+    var right = [3, 4].concat(this.hasSources() ? [5] : []), x = RIGHT_EDGE, pillY = live ? rowY : rowY + 6;
+    for (i = right.length - 1; i >= 0; i--) {
+      var k = right[i], el = this.controlLabels[k];
+      x -= PILL_W[k];
+      el.style.width = PILL_W[k] + 'px'; el.style.height = PILL_H + 'px';
+      S.move(el, x, pillY);
+      if (k === 5) {
+        // A lista de qualidade abre logo acima do botão Fonte.
+        if (this.sourcePanelBox) this.sourcePanelBox.style.left = (x + PILL_W[5] - 400) + 'px';
+        if (this.sourcePanelArrow) S.move(this.sourcePanelArrow, x + PILL_W[5] / 2 - 14, pillY - 28);
+      }
+      x -= 12;
+    }
+    // Textos acima dos botões (posições do canvas).
+    if (live) {
+      S.move(this.nowPlaying, 81, 721); S.move(this.title, 81, 761);
+      S.move(this.timeline, 81, 882); S.move(this.timeLabel, 81, 900); S.move(this.timeCenter, 660, 900); S.move(this.timeRight, 1239, 900);
+    } else {
+      S.move(this.nowPlaying, 81, 749); S.move(this.title, 81, 786);
+      S.move(this.timeline, 81, 874); S.move(this.timeLabel, 81, 895); S.move(this.timeCenter, 660, 895); S.move(this.timeRight, 1239, 895);
+    }
+    this.timeLabel.style.color = live ? '#8C97A8' : '#EEF2F8';
+    this.timeLabel.style.fontWeight = live ? '400' : '600';
     if (this.selectedControl < first) this.selectedControl = first;
+    if (this.controlOrder().indexOf(this.selectedControl) === -1) this.selectedControl = this.controlOrder()[0];
   };
 
   /* Botão Fonte: "FHD 1/3" (qualidade da fonte atual e posição). */
@@ -785,7 +874,7 @@
     if (!many) { if (this.selectedControl > 4) this.selectedControl = 4; return; }
     var sources = this.content.sources, labels = EP.ChannelGroups.sourceLabels(sources), index = 0;
     for (var i = 0; i < sources.length; i++) if (sources[i].id === this.content.id) { index = i; break; }
-    S.setButton(this.controlLabels[5], '', labels[index] + ' ' + (index + 1) + '/' + sources.length);
+    S.setButton(this.controlLabels[5], 'live', labels[index] + ' · ' + (index + 1) + '/' + sources.length);
   };
 
   PlayerView.prototype.sourceIndex = function () {
@@ -958,15 +1047,24 @@
     if (!this.hasTimeline()) {
       var now = this.isLive() && this.content.liveGuide && this.content.liveGuide.now;
       this.timelineProgress.style.width = now ? Math.round(100 * G.progress(now)) + '%' : '0';
-      this.timeLabel.textContent = now ? 'AO VIVO   •   ' + now.title : 'Transmissão ao vivo';
+      // Canvas: início · "N min restantes" · fim do programa.
+      this.timeLabel.textContent = now && now.startSec ? clockOf(new Date(now.startSec * 1000)) : '';
+      if (this.timeRight) this.timeRight.textContent = now && now.stopSec ? clockOf(new Date(now.stopSec * 1000)) : '';
+      var left = now && now.stopSec ? Math.max(0, Math.round((now.stopSec * 1000 - Date.now()) / 60000)) : 0;
+      if (this.timeCenter) this.timeCenter.textContent = now ? left + ' min restantes' : 'Transmissão ao vivo';
       return;
     }
     // Salto ainda não aplicado: a barra mostra o ponto de destino.
     var v = this.video, position = this.seekTarget >= 0 ? this.seekTarget : v.currentTime;
     var pct = Math.max(0, Math.min(1, position / v.duration));
     this.timelineProgress.style.width = (pct * 100).toFixed(2) + '%';
-    this.timelineKnob.style.left = Math.round(52 + 1792 * pct) + 'px';
-    this.timeLabel.textContent = EP.formatTime(position) + ' / ' + EP.formatTime(v.duration);
+    this.timelineKnob.style.left = Math.round(81 - 11 + 1758 * pct) + 'px';
+    S.show(this.timelineKnob, true);
+    // Canvas: posição à esquerda; "Termina às 19:18 · −6:19" à direita.
+    this.timeLabel.textContent = EP.formatTime(position);
+    if (this.timeCenter) this.timeCenter.textContent = '';
+    var rate = v.playbackRate || 1, remaining = Math.max(0, v.duration - position) / rate;
+    if (this.timeRight) this.timeRight.textContent = 'Termina às ' + clockOf(new Date(Date.now() + remaining * 1000)) + ' · −' + EP.formatTime(Math.max(0, v.duration - position));
     if (this.osdVisible) this.updateClockBadge();
   };
 

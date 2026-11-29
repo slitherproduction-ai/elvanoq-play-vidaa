@@ -3,6 +3,12 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "Voltar · Lista de canais": "Back · Channel list",
+    "A seguir · {0}": "Up next · {0}",
+    "Termina às {0} · −{1}": "Ends at {0} · −{1}",
+    "Episódio · {0}": "Episode · {0}",
+    "Revendo · {0}": "Replaying · {0}",
+    "Retomar": "Resume",
     "→ prévia · OK tela cheia · {0} favorito": "→ preview · OK full screen · {0} favorite",
     "→ prévia · OK tela cheia · {0} opções e rever programas": "→ preview · OK full screen · {0} options and replay",
     "→ prévia · OK tela cheia · → de novo: favoritar": "→ preview · OK full screen · → again: favorite",
