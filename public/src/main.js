@@ -24,10 +24,12 @@
     EP.I18n.start();
     var scene = EP.scene = new EP.MainScene(stage);
     EP.Perf.start();
+    var backNavigation = EP.installBackNavigation(scene, exitApp);
 
     document.addEventListener('keydown', function (event) {
       var key = EP.keyName(event);
       if (!key) return;
+      if (key === 'back' && backNavigation.handleKey(event)) return;
       if (splashVisible() && key !== 'back') { event.preventDefault(); return; } // ignora teclas durante o splash
       var typing = document.activeElement && document.activeElement.tagName === 'INPUT';
       var consumed = scene.handleKey(key, event);
