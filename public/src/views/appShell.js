@@ -73,6 +73,7 @@
     v[SETTINGS].events.on('visibilityChanged', function () { self.onVisibilityChanged(); });
     var d = this.detailView, p = this.playerView;
     d.events.on('closeRequested', function () { d.show(false); self.refreshCurrent(true); });
+    d.events.on('metadataRequested', function () { self.reloadDetailMetadata(); });
     d.events.on('selectedItem', function (item) { self.openCatalogItem(item); });
     d.events.on('playRequested', function (item) { self.playCatalogItem(item, LS.resumePositionFor(item)); });
     d.events.on('trailerRequested', function (t) {

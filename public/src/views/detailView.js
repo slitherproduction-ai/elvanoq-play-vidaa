@@ -132,6 +132,7 @@
 
   DetailView.prototype.setItem = function (item, similar) {
     this.item = item;
+    this.metadataLoading = item.type === 'series'; this.metadataFailed = false;
     this.seasons = null; this.episodes = null; this.trailerUrl = '';
     this.zone = 'actions'; this.action = 0; this.seasonIndex = 0; this.cardIndex = 0;
     this.similar = item.type === 'series' ? [] : (similar || []).slice(0, 12);
@@ -180,8 +181,15 @@
 
   DetailView.prototype.setMetadata = function (metadata) {
     if (!this.item) return;
+    this.metadataLoading = false;
+    this.metadataFailed = false;
     if (!metadata || metadata.found !== true || !metadata.item) {
-      if (this.isSeries()) this.status.textContent = 'Esta série não tem episódios na sua lista.';
+      if (this.isSeries()) {
+        this.metadataFailed = true;
+        this.status.textContent = (metadata && metadata.error) || 'Não foi possível consultar os episódios. Tente novamente.';
+        S.setButton(this.buttons[0], 'refresh', 'Tentar novamente');
+        this.layoutButtons();
+      }
       return;
     }
     var d = metadata.item, parts = [];
@@ -210,7 +218,10 @@
       this.status.textContent = '';
       S.setButton(this.buttons[0], 'play', 'Assistir');
       this.labelSeriesResume();
-    } else if (this.isSeries()) this.status.textContent = 'Esta série não tem episódios na sua lista.';
+    } else if (this.isSeries()) {
+      this.status.textContent = 'Esta série não tem episódios na sua lista.';
+      S.setButton(this.buttons[0], 'play', 'Ver episódios');
+    }
     if (!this.isSeries()) this.labelMovieResume();
     this.layoutKind();
     this.renderLower();
@@ -369,7 +380,16 @@
     if (!item) return;
     if (this.action === 0) {
       if (P.isBlockedItem(item.category, item.id)) { this.status.textContent = 'Conteúdo protegido. Valide o PIN em Ajustes para assistir.'; return; }
-      if (this.isSeries()) { this.playEpisode(); return; }
+      if (this.isSeries()) {
+        if (this.metadataLoading) return;
+        if (this.metadataFailed) {
+          this.metadataLoading = true;
+          this.status.textContent = 'Carregando temporadas…';
+          this.events.emit('metadataRequested');
+          return;
+        }
+        this.playEpisode(); return;
+      }
       this.events.emit('playRequested', item);
     } else if (this.action === 1) {
       this.status.textContent = LS.toggle('favorites', item) ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.';

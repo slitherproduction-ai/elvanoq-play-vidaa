@@ -38,9 +38,10 @@
       if (item.type === 'movies' && item.stream_id != null) url = rules.buildXtreamApiUrl(xtream.host, xtream.username, xtream.password, 'get_vod_info', { vod_id: item.stream_id });
       else if (item.type === 'series' && item.series_id != null) url = rules.buildXtreamApiUrl(xtream.host, xtream.username, xtream.password, 'get_series_info', { series_id: item.series_id });
       else return Promise.resolve({ found: false });
-      return EP.Http.get(url, 20000).then(function (response) {
+      return EP.Http.get(url, 20000, { preserveHost: true, revalidateMetadata: true }).then(function (response) {
         var body = EP.Http.json(response);
-        if (!body || response.status < 200 || response.status >= 300) return { found: false };
+        if (response.status < 200 || response.status >= 300) return { found: false, error: 'Não foi possível carregar os episódios (HTTP ' + response.status + '). Tente novamente.' };
+        if (!body || typeof body !== 'object' || (item.type === 'series' && (!body.episodes || typeof body.episodes !== 'object'))) return { found: false, error: 'O servidor não retornou os dados dos episódios. Tente novamente.' };
         var info = body.info || {};
         var details = {
           title: firstText(info.name, info.title, item.title),
@@ -59,7 +60,7 @@
         };
         if (item.type === 'series') details.seasons = rules.xtreamSeasons(xtream.host, xtream.username, xtream.password, body);
         return { found: true, item: details };
-      }, function () { return { found: false }; });
+      }, function () { return { found: false, error: 'Não foi possível consultar o servidor. Verifique a conexão ou a permissão de acesso (CORS) e tente novamente.' }; });
     }
   };
 }(window.EP));

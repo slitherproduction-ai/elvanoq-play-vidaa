@@ -1,14 +1,10 @@
 /* XMLHttpRequest com timeout, retornando Promise (sem fetch/AbortController,
- * indisponíveis em navegadores de TV antigos). Nunca registra URLs ou respostas.
+ * indisponíveis em Tizen antigos). Nunca registra URLs ou respostas.
  *
- * VIDAA: a página é hospedada, então o navegador aplica CORS. GETs de
- * outros domínios (Xtream, M3U, EPG) tentam direto e, se o navegador bloquear,
- * passam pelo relay /api/fetch do mesmo domínio. O host que falhou direto é
- * lembrado durante a sessão para não repetir a tentativa.
+ * VIDAA: a página é hospedada, então o navegador aplica CORS. GETs de outros domínios são feitos diretamente pelo aparelho, sem relay.
  */
 (function (EP) {
   'use strict';
-  var viaProxyHosts = {};
 
   function request(method, url, options) {
     options = options || {};
@@ -38,20 +34,6 @@
     return !!host && host !== String(window.location.host || '').toLowerCase();
   }
 
-  function proxyHeaders() {
-    var id = EP.Portal && EP.Portal.identity;
-    return id ? { 'X-EP-Device': id.deviceId, 'X-EP-Key': String(id.key) } : {};
-  }
-
-  function viaProxy(url, timeout) {
-    return request('GET', EP.Config.proxyUrl + '?u=' + encodeURIComponent(url), { timeout: timeout, headers: proxyHeaders() }).then(function (r) {
-      // O relay devolve 502/504 com o status de origem em X-EP-Status quando a origem falhou.
-      var origin = parseInt(r.header('X-EP-Status'), 10);
-      if (origin > 0) r.status = origin;
-      return r;
-    });
-  }
-
   /* DNS seguro (EP.Dns, src/core/dns.js): com o host marcado vai pelo IP; numa
    * falha de rede pelo caminho normal, repete pelo IP antes de desistir (ou de
    * usar o relay). Só troca o endereço consultado: a conexão sai da TV. */
@@ -73,18 +55,28 @@
     });
   }
 
-  function get(url, timeout) {
-    var cfg = EP.Config || {};
-    if (!cfg.proxyUrl || !isCrossOrigin(url)) return dnsGet(url, timeout);
-    if (cfg.proxyMode === 'always' || viaProxyHosts[hostOf(url)]) return viaProxy(url, timeout);
-    return dnsGet(url, timeout).then(function (r) {
-      if (r.status !== 0) return r;
-      viaProxyHosts[hostOf(url)] = true;
-      return viaProxy(url, timeout);
-    }, function (error) {
-      if (error && error.message === 'timeout') throw error;
-      viaProxyHosts[hostOf(url)] = true; // bloqueio de CORS/conteúdo misto chega como erro de rede
-      return viaProxy(url, timeout);
+  /* Consultas da lista saem do aparelho. Nunca usar o relay da Cloudflare,
+   * inclusive em falhas de CORS, rede, timeout ou recusa HTTP. */
+  function get(url, timeout, options) {
+    // Metadados mantêm o domínio: IP bruto pode perder o roteamento do servidor.
+    if (options && options.preserveHost) {
+      var direct = request('GET', url, { timeout: timeout });
+      // Alguns painéis armazenam Access-Control-Allow-Origin de outro app no
+      // cache GET. POST simples evita esse cache e mantém a consulta get_*,
+      // o domínio e a conexão da TV. Sem headers extras nem preflight.
+      if (options.revalidateMetadata && /[?&]action=get_(series|vod)_info(?:&|$)/.test(url)) {
+        direct = direct.then(function (response) {
+          return response.status === 0 ? request('POST', url, { timeout: timeout }) : response;
+        }, function (error) {
+          if (!error || error.message !== 'network') throw error;
+          return request('POST', url, { timeout: timeout });
+        });
+      }
+      return direct.then(function (response) { response.transport = 'direct'; return response; });
+    }
+    return dnsGet(url, timeout).then(function (response) {
+      response.transport = 'direct';
+      return response;
     });
   }
 
