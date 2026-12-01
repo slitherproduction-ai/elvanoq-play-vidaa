@@ -17,7 +17,7 @@
     var self = this;
     this.kind = kind;
     this.events = new EP.Emitter();
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
+    S.el(root, { x: 0, y: 0, w: 1920, h: 1080, className: 'catalog-backdrop' });
     S.label(root, { x: 64, y: 64, w: 700, h: 52, text: kind === 'series' ? 'Séries' : 'Filmes', size: 40, weight: 700, css: 'letter-spacing:-0.02em' });
     this.countLabel = S.label(root, { x: 64, y: 118, w: 900, h: 28, size: 20, color: '0x8C97A8FF', text: 'Carregando catálogo…' });
     S.label(root, { x: 1044, y: 118, w: 800, h: 28, size: 20, align: 'right', color: '0x8C97A8FF', text: kind === 'series' ? '←  Categorias e Busca   •   OK  Temporadas e episódios' : '←  Categorias e Busca   •   OK  Detalhes e assistir' });

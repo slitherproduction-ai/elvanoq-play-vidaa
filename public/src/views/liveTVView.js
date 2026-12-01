@@ -71,7 +71,7 @@
     var self = this;
     this.events = new EP.Emitter();
     this.epg = epg;
-    S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
+    S.el(root, { x: 0, y: 0, w: 1920, h: 1080, className: 'catalog-backdrop' });
     // Sem título (canvas): só o relógio no alto, à direita.
     this.subtitle = S.label(root, { x: 0, y: 0, w: 1, h: 1, visible: false });
     this.clock = S.label(root, { x: 1556, y: 40, w: 300, h: 32, size: 24, weight: 600, align: 'right' });

@@ -568,3 +568,12 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 /* Ao vivo: coração cheio quando o canal é favorito. */
 .osd-control.fav-on .icon path { fill: #ff5a5f; stroke: #ff5a5f; }
 .osd-control { white-space: nowrap; }
+
+/* Shared catalog backdrop: Live TV, Movies and Series (Android 2.17.88). */
+.catalog-backdrop {
+  pointer-events: none;
+  background-color: #070B14;
+  background-image:
+    linear-gradient(135deg, rgba(47,123,255,0.10), rgba(7,11,20,0) 60%),
+    linear-gradient(155deg, #0F1A31 0%, rgba(15,26,49,0.35) 32%, #070B14 70%);
+}
