@@ -23,7 +23,7 @@
     portal: { url: 'https://xrrgjssvdqvtrqhxpask.supabase.co/functions/v1/dns-resolve?name=', accept: '' }
   };
   var MODE_KEY = 'ep.dnsMode', STATE_KEY = 'ep.dnsState';
-  var STICKY_MS = 6 * 3600 * 1000, TIMEOUT_MS = 4000;
+  var STICKY_MS = 5 * 60 * 1000, TIMEOUT_MS = 4000;
   var cache = {}, sticky = {}, pending = {}, last = null;
 
   function now() { return new Date().getTime(); }
@@ -150,11 +150,13 @@
       var c = cache[u.host];
       return c && c.exp > now() ? build(u, c.ip) : url;
     },
-    /* O caminho pelo IP funcionou: usar o IP para este host por 6 h. */
+    /* O caminho pelo IP funcionou: usar o IP para este host por até 5 min
+     * (nunca além da validade do IP em cache; nada com o DNS desligado). */
     markWorked: function (url, source) {
-      var u = parse(url); if (!u) return;
+      var u = parse(url); if (!u || mode() === 'off') return;
       if (!((sticky[u.host] || 0) > now())) note(u.host, source || (cache[u.host] && cache[u.host].source) || '');
-      sticky[u.host] = now() + STICKY_MS;
+      var exp = cache[u.host] ? cache[u.host].exp : now() + STICKY_MS;
+      sticky[u.host] = Math.min(now() + STICKY_MS, exp);
       save();
     },
     status: function () { return { mode: mode(), last: last }; },

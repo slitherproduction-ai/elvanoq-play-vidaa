@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-(async()=>{for(const platform of ['samsung']) {
+(async()=>{for(const platform of ['vidaa']) {
  const root=require('node:path').resolve(__dirname, '..', 'public');
  const EP={Stage:{},LocalState:{},text:v=>v==null?'':String(v),PlaylistRules:{buildXtreamApiUrl:()=>'/mock'},Http:{get:()=>Promise.resolve({status:200}),json:()=>({info:{},movie_data:{duration:'105',duration_secs:6300}})}};
  const ctx={window:{EP},Promise};vm.createContext(ctx);

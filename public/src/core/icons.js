@@ -38,6 +38,7 @@
     fwd10: '<path d="M20 5v5h-5" ' + S + '/><path d="M19.5 10A8 8 0 1 0 18 16.5" ' + S + '/><text x="11.7" y="15.2" font-size="7" font-weight="700" text-anchor="middle" ' + F + ' font-family="Inter,Arial">10</text>',
     audio: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" ' + S + '/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" ' + S + '/>',
     subtitles: '<rect x="3" y="5" width="18" height="14" rx="2.5" ' + S + '/><path d="M7 12.5h4M13 12.5h4M7 15.5h7" ' + S + '/>',
+    swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" ' + S + '/>',
     speed: '<path d="M4.5 16a7.5 7.5 0 1 1 15 0" ' + S + '/><path d="M12 16l3.5-4" ' + S + '/>',
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" ' + S + '/>',
     live: '<circle cx="12" cy="12" r="2.5" ' + F + '/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" ' + S + '/>'
