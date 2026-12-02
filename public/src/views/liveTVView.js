@@ -600,7 +600,10 @@
     // Com a prévia tocando, o servidor ainda conta aquela conexão por um
     // instante; em listas com 1 conexão o tela cheia ficava em "Carregando".
     // Espera a TV soltar a prévia antes de abrir o mesmo canal.
-    if (!hadPreview) { this.events.emit('playRequested', request); return; }
+    // Com 2 ou mais conexões livres na lista, a prévia e a tela cheia cabem
+    // juntas: abre na hora, sem esperar a TV soltar a prévia.
+    var roomy = EP.CatalogService && EP.CatalogService.freeConnections >= 2;
+    if (!hadPreview || roomy) { this.events.emit('playRequested', request); return; }
     if (this.openPending) return;
     this.openPending = true;
     setTimeout(function () { self.openPending = false; self.events.emit('playRequested', request); }, PREVIEW_RELEASE_MS);
