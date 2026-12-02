@@ -145,7 +145,15 @@
     }, function () { return null; });
   }
 
+  /* Conexões livres na lista (max_connections − active_cons do Xtream) no
+   * momento em que ela foi carregada; 0 = desconhecido (M3U) ou só uma. */
+  function noteFreeConnections(info) {
+    var max = Number(info && info.max_connections) || 0, active = Number(info && info.active_cons) || 0;
+    EP.CatalogService.freeConnections = max > 0 ? Math.max(0, max - active) : 0;
+  }
+
   function loadM3u(playlist) {
+    noteFreeConnections(null);
     return EP.Http.get(playlist.credentials.url, 60000).then(function (response) {
       if (response.status < 200 || response.status >= 300) throw new Error('O servidor da lista não aceitou a solicitação.');
       if (!response.text) throw new Error('A lista retornou vazia.');
@@ -170,6 +178,7 @@
       if (!account.user_info) throw new Error('Não foi possível conectar ao servidor da lista.');
       if (EP.Clock && account.server_info) EP.Clock.noteTimestamp(account.server_info.timestamp_now);
       var problem = accountProblem(account.user_info);
+      noteFreeConnections(account.user_info);
       if (problem) throw new Error(problem);
       var formats = account.user_info.allowed_output_formats || [];
       for (var i = 0; i < formats.length; i++) if (EP.lower(formats[i]) === 'm3u8') xt.liveExtension = 'm3u8';
