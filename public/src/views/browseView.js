@@ -334,6 +334,27 @@
     this.updateGridFocus();
   };
 
+  BrowseView.prototype.captureFocus = function () {
+    var index = this.page * PAGE + this.gridIndex;
+    var item = this.selectedItems[index];
+    return item ? { id: item.id, index: index } : null;
+  };
+
+  BrowseView.prototype.restoreFocus = function (saved) {
+    if (!saved || !this.selectedItems.length) return;
+    var index = -1;
+    for (var i = 0; i < this.selectedItems.length; i++) {
+      if (this.selectedItems[i].id === saved.id) { index = i; break; }
+    }
+    if (index < 0) index = Math.min(saved.index, this.selectedItems.length - 1);
+    this.page = Math.floor(index / PAGE);
+    this.gridIndex = index % PAGE;
+    this.hasFocus = true;
+    this.focusArea = 'grid';
+    this.renderCategories();
+    this.renderPage();
+  };
+
   BrowseView.prototype.refresh = function () { this.renderCategories(); this.updateGridFocus(); };
 
   EP.BrowseView = BrowseView;

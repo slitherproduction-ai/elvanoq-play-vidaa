@@ -42,7 +42,7 @@
         var body = EP.Http.json(response);
         if (response.status < 200 || response.status >= 300) return { found: false, error: 'Não foi possível carregar os episódios (HTTP ' + response.status + '). Tente novamente.' };
         if (!body || typeof body !== 'object' || (item.type === 'series' && (!body.episodes || typeof body.episodes !== 'object'))) return { found: false, error: 'O servidor não retornou os dados dos episódios. Tente novamente.' };
-        var info = body.info || {};
+        var info = body.info || {}, movie = body.movie_data || {};
         var details = {
           title: firstText(info.name, info.title, item.title),
           overview: firstText(info.plot, info.description, item.plot),
@@ -51,8 +51,8 @@
           genres: genres(info.genre),
           poster: firstText(info.cover_big, info.movie_image, info.cover, item.logo),
           backdrop: firstBackdrop(info.backdrop_path),
-          duration: firstText(info.duration),
-          duration_secs: Number(info.duration_secs) || 0,
+          duration: firstText(info.duration, movie.duration, item.duration),
+          duration_secs: Number(info.duration_secs) > 0 ? Number(info.duration_secs) : (Number(movie.duration_secs) || Number(item.duration_secs) || 0),
           director: firstText(info.director),
           cast: firstText(info.cast, info.actors),
           trailer_url: httpsTrailer(info),
