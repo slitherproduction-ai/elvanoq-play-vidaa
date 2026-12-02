@@ -20,7 +20,7 @@
     S.rect(root, { x: 0, y: 0, w: 1920, h: 1080, color: '0x080B11FF' });
     S.poster(root, { x: 0, y: 0, w: 1920, h: 1080, uri: 'images/elvanoq-login-tv-backdrop.jpg' });
     S.el(root, { x: 0, y: 0, w: 1920, h: 1080, css: 'background:linear-gradient(90deg,rgba(8,11,17,0.96) 0%,rgba(8,11,17,0.88) 38%,rgba(8,11,17,0.35) 70%,rgba(8,11,17,0) 100%)' });
-    S.poster(root, { x: 96, y: 64, w: 400, h: 80, uri: 'images/elvanoq-logo-tagline.png', mode: 'fit' }).style.backgroundPosition = 'left center';
+    S.poster(root, { x: 96, y: 64, w: 400, h: 80, uri: 'images/elvanoq-logo-tagline.png?v=ep-20261202', mode: 'fit' }).style.backgroundPosition = 'left center';
     // Topo à direita (canvas "Idioma do aplicativo", tela 9): botão de idioma
     // e, a 36 px dele, o relógio. ↑ leva ao botão de idioma; ↓ volta.
     var top = S.el(root, { x: 960, y: 64, w: 864, h: 86, css: 'display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;-webkit-align-items:center;align-items:center' });
@@ -81,7 +81,7 @@
     var ov = this.expiredOverlay = S.group(root, { className: 'layer', visible: false });
     S.rect(ov, { x: 0, y: 0, w: 1920, h: 1080, color: '0x05070BEB' });
     S.el(ov, { x: 300, y: 150, w: 1320, h: 780, css: 'border-radius:28px;background:#0b121e;border:1px solid rgba(190,220,255,0.2)' });
-    S.poster(ov, { x: 810, y: 196, w: 300, h: 100, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' });
+    S.poster(ov, { x: 810, y: 196, w: 300, h: 100, uri: 'images/elvanoq-wordmark-white.png?v=ep-20261202', mode: 'fit' });
     S.label(ov, { x: 300, y: 330, w: 1320, h: 60, text: 'Seu teste gratuito terminou', size: 44, weight: 700, align: 'center' });
     S.label(ov, { x: 420, y: 400, w: 1080, h: 72, size: 24, lineHeight: 34, lines: 2, align: 'center', color: '0xB8C1CEFF', text: 'Este aparelho ainda não possui uma licença ativa. Assim que a licença for ativada, a TV libera o acesso automaticamente.' });
     S.label(ov, { x: 300, y: 506, w: 1320, h: 26, text: 'CÓDIGO DESTE APARELHO', size: 18, weight: 700, align: 'center', color: '0x8C97A8FF', css: 'letter-spacing:0.12em' });

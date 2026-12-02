@@ -462,8 +462,8 @@
     S.el(root, { x: 0, y: 0, w: 724, h: 1080, css: 'background:linear-gradient(rgba(8,11,17,0.35),rgba(8,11,17,0.6) 40%,#080B11 72%)' });
     S.el(root, { x: 724, y: 0, w: 1, h: 1080, css: 'background:rgba(238,242,248,0.10)' });
     S.label(root, { x: 70, y: 43, w: 400, h: 28, text: 'Voltar · Ajustes', size: 20, color: '0x8C97A8FF' });
-    S.poster(root, { x: 500, y: 40, w: 160, h: 30, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' }).style.backgroundPosition = 'right center';
-    var ring = S.el(root, { x: 70, y: 760, w: 72, h: 72, css: 'border-radius:36px;border:2px solid rgba(238,242,248,0.85);box-sizing:border-box;background:url(images/elvanoq-mark.png) center/38px no-repeat' });
+    S.poster(root, { x: 500, y: 40, w: 160, h: 30, uri: 'images/elvanoq-wordmark-white.png?v=ep-20261202', mode: 'fit' }).style.backgroundPosition = 'right center';
+    var ring = S.el(root, { x: 70, y: 760, w: 72, h: 72, css: 'border-radius:36px;border:2px solid rgba(238,242,248,0.85);box-sizing:border-box;background:url(images/elvanoq-mark.png?v=ep-20261202) center/38px no-repeat' });
     void ring;
     S.label(root, { x: 162, y: 768, w: 520, h: 30, text: 'ELVANOQ Play', size: 22, weight: 600 });
     S.label(root, { x: 162, y: 798, w: 520, h: 26, text: 'para TVs VIDAA', size: 20, color: '0x8C97A8FF' });

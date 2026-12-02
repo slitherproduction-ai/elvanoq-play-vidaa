@@ -53,7 +53,7 @@
         '<div style="position:absolute;left:108px;top:8px;width:8px;height:8px;border-radius:4px;background:#EEF2F8"></div>' +
         '<div style="position:absolute;left:84px;top:10px;width:24px;height:3px;border-radius:2px;background:linear-gradient(90deg,rgba(238,242,248,0),rgba(238,242,248,0.55))"></div>' +
       '</div>' +
-      '<div style="position:absolute;left:80px;top:80px;width:64px;height:64px;background:url(images/elvanoq-mark.png) center/contain no-repeat"></div>';
+      '<div style="position:absolute;left:56px;top:56px;width:112px;height:112px;background:url(images/elvanoq-mark.png?v=ep-20261202) center/contain no-repeat"></div>';
     col.appendChild(ring);
     this.progress = ring.querySelector('.wbp');
     this.comet = ring.querySelector('.wb-comet2');

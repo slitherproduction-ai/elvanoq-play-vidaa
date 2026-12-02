@@ -242,7 +242,7 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 @keyframes status-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
 /* Splash de abertura (splash_fhd do Roku): cobre a tela até o app ficar pronto */
-#boot-splash { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 100; background: #05070b url(../images/splash.jpg) center / cover no-repeat; transition: opacity 320ms ease-out; }
+#boot-splash { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 100; background: #05070b url(../images/splash.jpg?v=ep-splash-2) center / cover no-repeat; transition: opacity 320ms ease-out; }
 #boot-splash.hidden { opacity: 0; }
 
 /* ---------- 1.1.0: páginas premium (Ajustes, Controle parental,
@@ -306,7 +306,7 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .wb-comet { -webkit-animation: wb-spin 1.6s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite; animation: wb-spin 1.6s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite; }
 .wb-orbit { -webkit-animation: wb-spin-back 9s linear infinite; animation: wb-spin-back 9s linear infinite; }
 .wb-sat { -webkit-animation: wb-spin 3.2s linear infinite; animation: wb-spin 3.2s linear infinite; }
-.wb-mark { position: absolute; left: 99px; top: 99px; width: 132px; height: 132px; background: url(../images/elvanoq-mark.png) center / contain no-repeat; -webkit-animation: wb-breathe 2.8s ease-in-out infinite; animation: wb-breathe 2.8s ease-in-out infinite; }
+.wb-mark { position: absolute; left: 99px; top: 99px; width: 132px; height: 132px; background: url(../images/elvanoq-mark.png?v=ep-20261202) center / contain no-repeat; -webkit-animation: wb-breathe 2.8s ease-in-out infinite; animation: wb-breathe 2.8s ease-in-out infinite; }
 .wb-greeting { margin-top: 42px; font-size: 27px; font-weight: 600; color: var(--accent); letter-spacing: 0.02em; }
 .wb-title { margin-top: 12px; font-size: 90px; line-height: 1.04; font-weight: 800; letter-spacing: -0.02em; color: #eef2f8; }
 .wb-chip { margin-top: 33px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 12px 27px 12px 12px; border-radius: 999px; background: rgba(16, 21, 31, 0.8); border: 1px solid #232a36; }

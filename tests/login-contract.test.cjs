@@ -18,7 +18,7 @@ assert.match(platform, /codePrefix:\s*'VD'/, 'código da TV deve manter prefixo 
 for (const name of ['portalService', 'keyboardDialog', 'mainScene']) {
   const found = [...html.matchAll(new RegExp('src="src/(?:services|views)/' + name + '\\.js\\?v=([^"]+)"', 'g'))];
   assert.equal(found.length, 1, name + ' deve carregar exatamente uma vez com versão explícita.');
-  assert.equal(found[0][1], 'code-login-sync-20261129', 'alterar versão do login exige atualizar o contrato de regressão: ' + name);
+  assert.equal(found[0][1], name === 'mainScene' ? 'ep-20261202' : 'code-login-sync-20261129', 'alterar versão do login exige atualizar o contrato de regressão: ' + name);
 }
 assert.match(keyboard, /function TvKeyboard\(/, 'teclado próprio deve existir');
 assert.match(keyboard, /FormDialog\.prototype\.openTvKeyboard\s*=\s*function/, 'formulário deve abrir teclado TV');

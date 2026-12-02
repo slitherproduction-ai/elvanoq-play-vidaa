@@ -35,7 +35,7 @@
     this.glow = S.el(hero, { x: 0, y: 0, w: 1920, h: 1, visible: false });
     this.art = S.el(hero, { x: 0, y: 0, w: 1920, h: 799, className: 'fade', css: 'background-size:cover;background-position:60% 30%;opacity:0' });
     S.el(hero, { x: 0, y: 0, w: 1920, h: 809, css: 'background:linear-gradient(90deg,rgba(8,11,17,0.9) 0%,rgba(8,11,17,0.55) 40%,rgba(8,11,17,0.05) 75%),linear-gradient(rgba(8,11,17,0) 55%,#080B11)' });
-    S.poster(hero, { x: 70, y: 56, w: 160, h: 25, uri: 'images/elvanoq-wordmark-white.png', mode: 'fit' }).style.backgroundPosition = 'left center';
+    S.poster(hero, { x: 70, y: 56, w: 160, h: 25, uri: 'images/elvanoq-wordmark-white.png?v=ep-20261202', mode: 'fit' }).style.backgroundPosition = 'left center';
 
     var copy = this.copy = S.group(hero, { className: 'layer slide-content' });
     this.eyebrow = S.label(copy, { x: 70, y: 189, w: 900, h: 26, text: 'Destaque ELVANOQ', size: 20, color: '0xB8C1CEFF' });
