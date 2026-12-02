@@ -197,7 +197,8 @@
     // Canvas: "2010 · Fantasia · 15 min · ★ 7,4".
     if (d.release_date) parts.push(String(d.release_date).slice(0, 4));
     parts.push((d.genres && d.genres[0]) || this.item.category);
-    var minutes = d.duration_secs ? Math.round(d.duration_secs / 60) : durationMinutes(d.duration);
+    var seconds = Number(d.duration_secs);
+    var minutes = isFinite(seconds) && seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : durationMinutes(d.duration);
     if (minutes) parts.push(minutes + ' min');
     if (this.isSeries() && d.seasons && d.seasons.length) parts.push(d.seasons.length + (d.seasons.length === 1 ? ' temporada' : ' temporadas'));
     var rating = parseFloat(d.vote_average);
@@ -403,9 +404,12 @@
   };
 
   function durationMinutes(text) {
-    var m = /(\d+):(\d+)(?::(\d+))?/.exec(String(text || ''));
-    if (!m) return 0;
-    return m[3] !== undefined ? Number(m[1]) * 60 + Number(m[2]) : Number(m[1]);
+    var value = String(text || '').trim().toLowerCase(), m;
+    if (/^\d+(?:\.\d+)?$/.test(value)) return Math.round(Number(value));
+    m = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(value);
+    if (m) return Number(m[2]) < 60 && (m[3] === undefined || Number(m[3]) < 60) ? Math.round(Number(m[1]) * 60 + Number(m[2]) + Number(m[3] || 0) / 60) : 0;
+    m = /^(?:(\d+)\s*h\s*)?(?:(\d+)\s*(?:min|m))?$/.exec(value);
+    return m && (m[1] || m[2]) ? Number(m[1] || 0) * 60 + Number(m[2] || 0) : 0;
   }
 
   EP.DetailView = DetailView;

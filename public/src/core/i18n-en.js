@@ -1602,6 +1602,16 @@
     "Confira o endereço do servidor com a sua revenda.": "Check the server address with your reseller.",
     "Não foi possível conectar": "Could not connect",
     "A lista não respondeu como esperado.": "The list did not respond as expected.",
-    "Confira os dados da lista e tente de novo. Se continuar, fale com a sua revenda.": "Check the list details and try again. If it continues, contact your reseller."
+    "Confira os dados da lista e tente de novo. Se continuar, fale com a sua revenda.": "Check the list details and try again. If it continues, contact your reseller.",
+    "Gerencie a resolução de rede sem alterar o DNS do aparelho.": "Manage network resolution without changing the device DNS.",
+    "Servidor DNS": "DNS server",
+    "Prioriza o DNS do dispositivo": "Prefers the device DNS",
+    "Resolvedor alternativo do Google": "Google alternative resolver",
+    "Resolvedor alternativo, sem proxy de conteúdo": "Alternative resolver, no content proxy",
+    "Usa apenas o DNS do dispositivo": "Uses only the device DNS",
+    "Restaurar configurações padrão": "Restore default settings",
+    "Limpa o cache DNS e retorna ao modo automático": "Clears the DNS cache and returns to automatic mode",
+    "Smart Connection restaurado: Automático.": "Smart Connection restored: Automatic.",
+    "Servidor DNS: {0}.": "DNS server: {0}."
   };
 }(window.EP = window.EP || {}));

@@ -31,6 +31,7 @@
   var RAIL = [
     { id: 'lists', title: 'Listas', icon: 'grid' },
     { id: 'playback', title: 'Reprodução', icon: 'play' },
+    { id: 'connection', title: 'Smart Connection', icon: 'swap' },
     { id: 'parental', title: 'Controle parental', icon: 'lock' },
     { id: 'categories', title: 'Categorias visíveis', icon: 'grid' },
     { id: 'language', title: 'Idioma', icon: 'language' },
@@ -92,35 +93,48 @@
     S.label(play, { x: CX, y: 58, w: 1000, h: 46, text: 'Reprodução', size: 34, weight: 700 });
     S.label(play, { x: CX, y: 106, w: 1000, h: 26, text: 'Como o player se comporta em canais, filmes e séries', size: 20, color: '0x8C97A8FF' });
     S.label(play, { x: CX, y: 160, w: 600, h: 26, text: 'Reprodução', size: 20, color: '0x8C97A8FF' });
-    S.label(play, { x: CX, y: 392 + (EP.AVPlayVideo ? 80 : 0), w: 600, h: 26, text: 'Conexão', size: 20, color: '0x8C97A8FF' });
     this.playRows = [];
     var defs = [
       { id: 'format', title: 'Formato ao vivo', sub: 'OK alterna entre Automático, HLS e TS', y: 190 },
-      { id: 'join', title: 'Juntar qualidades', sub: 'FHD, HD e SD do mesmo canal numa linha, com o botão Fonte', y: 270 },
-      { id: 'dns', title: 'DNS seguro', sub: 'Se a internet não encontrar o servidor, a TV descobre o endereço pelo Google, pela Cloudflare ou pelo Portal', y: 422 }
+      { id: 'join', title: 'Juntar qualidades', sub: 'FHD, HD e SD do mesmo canal numa linha, com o botão Fonte', y: 270 }
     ];
     defs = defs.filter(function (d) { return !!d; });
-    var shift = EP.AVPlayVideo ? 80 : 0;
     for (i = 0; i < defs.length; i++) {
       var d = defs[i];
-      if (d.id === 'dns') d.y += shift;
       var row = el(play, { x: CX - 20, y: d.y, w: RIGHT - CX + 40, h: 74, className: 'set-row' });
       S.label(row, { x: 20, y: 10, w: 1100, h: 30, size: 22, weight: 600, text: d.title });
       S.label(row, { x: 20, y: 40, w: 1100, h: 26, size: 19, color: '0x8C97A8FF', text: d.sub });
       var value = S.label(row, { x: RIGHT - CX - 240, y: 0, w: 240, h: 74, size: 22, weight: 500, align: 'right', valign: 'center' });
       var toggle = el(row, { x: RIGHT - CX - 22, y: 22, w: 46, h: 28, visible: false, className: 'set-switch' });
-      if (d.id !== 'dns') el(play, { x: CX, y: d.y + 76, w: RIGHT - CX, h: 1, css: 'background:rgba(238,242,248,0.07)' });
+      el(play, { x: CX, y: d.y + 76, w: RIGHT - CX, h: 1, css: 'background:rgba(238,242,248,0.07)' });
       (function (index) { row.addEventListener('click', function () { self.zone = 'content'; self.contentIndex = index; self.render(); self.activateContent(); }); }(i));
       this.playRows.push({ id: d.id, row: row, value: value, toggle: toggle });
     }
-    this.dnsChips = [];
-    var modes = ['auto', 'google', 'cloudflare', 'off'], cx = CX;
-    for (i = 0; i < modes.length; i++) {
-      var chip = el(play, { x: cx, y: 512 + (EP.AVPlayVideo ? 80 : 0), h: 50, className: 'set-chip', text: (EP.Dns ? EP.Dns.LABELS[modes[i]] : modes[i]) });
-      var cw = [158, 116, 148, 144][i];
-      chip.style.width = cw + 'px'; chip.style.webkitJustifyContent = 'center'; chip.style.justifyContent = 'center';
-      this.dnsChips.push({ mode: modes[i], node: chip });
-      cx += cw + 12;
+    // ----- Smart Connection (Android 2.17.87): DNS, diagnóstico e restaurar -----
+    var con = this.conPanel = S.group(hub, { className: 'layer', visible: false });
+    S.label(con, { x: CX, y: 58, w: 1000, h: 46, text: 'Smart Connection', size: 34, weight: 700 });
+    S.label(con, { x: CX, y: 106, w: 1000, h: 26, text: 'Gerencie a resolução de rede sem alterar o DNS do aparelho.', size: 20, color: '0x8C97A8FF' });
+    S.label(con, { x: CX, y: 160, w: 600, h: 26, text: 'Servidor DNS', size: 20, color: '0x8C97A8FF' });
+    S.label(con, { x: CX, y: 520, w: 600, h: 26, text: 'Diagnóstico', size: 20, color: '0x8C97A8FF' });
+    this.conRows = [];
+    var cdefs = [
+      { id: 'auto', title: 'Automático', sub: 'Prioriza o DNS do dispositivo', y: 190 },
+      { id: 'google', title: 'Google', sub: 'Resolvedor alternativo do Google', y: 270 },
+      { id: 'cloudflare', title: 'Cloudflare', sub: 'Resolvedor alternativo, sem proxy de conteúdo', y: 350 },
+      { id: 'off', title: 'Desligado', sub: 'Usa apenas o DNS do dispositivo', y: 430 },
+      { id: 'diagnostics', title: 'Diagnóstico', sub: 'Conexão, catálogo e cache', y: 550 },
+      { id: 'reset', title: 'Restaurar configurações padrão', sub: 'Limpa o cache DNS e retorna ao modo automático', y: 630 }
+    ];
+    for (i = 0; i < cdefs.length; i++) {
+      var cd = cdefs[i];
+      var crow = el(con, { x: CX - 20, y: cd.y, w: RIGHT - CX + 40, h: 74, className: 'set-row' });
+      S.label(crow, { x: 20, y: 10, w: 1100, h: 30, size: 22, weight: 600, text: cd.title });
+      S.label(crow, { x: 20, y: 40, w: 1100, h: 26, size: 19, color: '0x8C97A8FF', text: cd.sub });
+      var mark = el(crow, { x: RIGHT - CX - 12, y: 23, w: 28, h: 28, css: 'color:#7FB2FF', visible: false });
+      mark.appendChild(EP.icon('checkThin', 28));
+      if (i !== 3 && i !== 5) el(con, { x: CX, y: cd.y + 76, w: RIGHT - CX, h: 1, css: 'background:rgba(238,242,248,0.07)' });
+      (function (index) { crow.addEventListener('click', function () { self.zone = 'content'; self.contentIndex = index; self.render(); self.activateContent(); }); }(i));
+      this.conRows.push({ id: cd.id, row: crow, mark: mark });
     }
 
     // ----- Demais itens: descrição + OK abrir -----
@@ -189,7 +203,6 @@
     if (id === 'categories') { var n = EP.CategoryVisibility.hiddenCount(); return n ? n + (n === 1 ? ' oculta' : ' ocultas') : 'Todas visíveis'; }
     if (id === 'format') return EP.LiveFormat.LABELS[EP.LiveFormat.mode()];
     if (id === 'join') return EP.ChannelGroups.enabled() ? 'Ligado' : 'Desligado';
-    if (id === 'dns') return EP.Dns ? EP.Dns.LABELS[EP.Dns.mode()] || 'Automático' : 'Automático';
     if (id === 'about') return 'Versão ' + EP.VERSION;
     if (id === 'language') { var lp = EP.I18n.preference(); return lp === 'en' ? 'English' : lp === 'pt' ? 'Português (Brasil)' : 'Automático'; }
     return '';
@@ -197,7 +210,7 @@
 
   SettingsView.prototype.contentCount = function () {
     var id = RAIL[this.selected].id;
-    return id === 'lists' ? this.listButtons.length : id === 'playback' ? this.playRows.length : 0;
+    return id === 'lists' ? this.listButtons.length : id === 'playback' ? this.playRows.length : id === 'connection' ? this.conRows.length : 0;
   };
 
   SettingsView.prototype.render = function () {
@@ -209,7 +222,8 @@
     }
     S.show(this.listsPanel, id === 'lists');
     S.show(this.playPanel, id === 'playback');
-    S.show(this.otherPanel, id !== 'lists' && id !== 'playback');
+    S.show(this.conPanel, id === 'connection');
+    S.show(this.otherPanel, id !== 'lists' && id !== 'playback' && id !== 'connection');
     var info = this.info || {}, name = info.name || 'Minha lista';
     // Listas
     this.avatar.textContent = name.charAt(0).toUpperCase();
@@ -238,8 +252,13 @@
       if (isToggle) S.toggle(r.toggle, 'on', EP.ChannelGroups.enabled());
       S.toggle(r.row, 'focused', f && this.zone === 'content' && id === 'playback' && i === this.contentIndex);
     }
+    // Smart Connection
     var mode = EP.Dns ? EP.Dns.mode() : 'auto';
-    for (i = 0; i < this.dnsChips.length; i++) S.toggle(this.dnsChips[i].node, 'selected', this.dnsChips[i].mode === mode);
+    for (i = 0; i < this.conRows.length; i++) {
+      var cr = this.conRows[i];
+      S.show(cr.mark, i < 4 && cr.id === mode);
+      S.toggle(cr.row, 'focused', f && this.zone === 'content' && id === 'connection' && i === this.contentIndex);
+    }
     // Demais
     var det = DETAILS[id];
     if (det) { this.otherTitle.textContent = det[0]; this.otherText.textContent = det[1]; this.otherValue.textContent = this.value(id); }
@@ -248,7 +267,7 @@
   /* OK no menu: Listas/Reprodução entram no conteúdo; o resto abre a página. */
   SettingsView.prototype.activate = function () {
     var id = RAIL[this.selected].id;
-    if (id === 'lists' || id === 'playback') { this.zone = 'content'; this.contentIndex = 0; this.render(); return; }
+    if (id === 'lists' || id === 'playback' || id === 'connection') { this.zone = 'content'; this.contentIndex = 0; this.render(); return; }
     if (id === 'language') { this.events.emit('action', 'language'); return; }
     this.showPage(id);
   };
@@ -261,6 +280,16 @@
       this.events.emit('action', action);
       return;
     }
+    if (id === 'connection') {
+      var con = this.conRows[this.contentIndex].id;
+      if (con === 'diagnostics') { this.returnRail = 'connection'; this.showPage('diagnostics'); return; }
+      if (EP.Dns) {
+        if (con === 'reset') { EP.Dns.clear(); EP.Dns.setMode('auto'); this.status.textContent = 'Smart Connection restaurado: Automático.'; }
+        else { EP.Dns.setMode(con); this.status.textContent = 'Servidor DNS: ' + EP.Dns.LABELS[con] + '.'; }
+      }
+      this.render();
+      return;
+    }
     var row = this.playRows[this.contentIndex].id;
     if (row === 'join') {
       var on = !EP.ChannelGroups.enabled();
@@ -271,10 +300,6 @@
       var modes = EP.LiveFormat.MODES, next = modes[(modes.indexOf(EP.LiveFormat.mode()) + 1) % modes.length];
       EP.LiveFormat.setMode(next);
       this.status.textContent = 'Formato do ao vivo: ' + EP.LiveFormat.LABELS[next] + '.';
-    } else if (row === 'dns' && EP.Dns) {
-      var dnsModes = ['auto', 'google', 'cloudflare', 'off'], dnsNext = dnsModes[(dnsModes.indexOf(EP.Dns.mode()) + 1) % dnsModes.length];
-      EP.Dns.setMode(dnsNext);
-      this.status.textContent = 'DNS seguro: ' + EP.Dns.LABELS[dnsNext] + '.';
     }
     this.render();
   };
@@ -289,8 +314,10 @@
     var from = this.page;
     if (from === 'performance') { this.showPage('diagnostics'); return true; }
     this.showPage('');
-    for (var i = 0; i < RAIL.length; i++) if (RAIL[i].id === from) this.selected = i;
-    this.zone = 'rail';
+    var back = this.returnRail || from;
+    this.returnRail = '';
+    for (var i = 0; i < RAIL.length; i++) if (RAIL[i].id === back) this.selected = i;
+    this.zone = back === 'connection' ? 'content' : 'rail';
     this.render();
     return true;
   };
