@@ -242,10 +242,36 @@
     this.renderGuide();
   };
 
+  /* Conta canais, não qualidades: FHD/HD/SD do mesmo canal valem 1. */
   LiveTVView.prototype.favoriteCount = function () {
-    var source = this.lazy ? this.favoriteChannels : this.allChannels, n = 0;
-    for (var i = 0; i < source.length; i++) if (this.isFavorite(source[i].id)) n++;
+    var source = this.lazy ? this.favoriteChannels : this.allChannels, n = 0, seen = {};
+    var groups = EP.ChannelGroups && EP.ChannelGroups.enabled();
+    for (var i = 0; i < source.length; i++) {
+      if (!this.isFavorite(source[i].id)) continue;
+      var id = groups ? favoriteGroupId(source[i]) : '';
+      if (id) { if (seen[id]) continue; seen[id] = true; }
+      n++;
+    }
     return n;
+  };
+
+  /* Mesmo agrupamento do EP.ChannelGroups.group: categoria + nome sem a qualidade. */
+  function favoriteGroupId(ch) {
+    var base = EP.ChannelGroups.key(ch.title);
+    return base ? String(ch.category || '') + '\u0001' + base : '';
+  }
+
+  /* Favoritos salvos antes desta versão guardavam só a primeira qualidade.
+   * Com "Juntar qualidades" ligado, as outras fontes do mesmo canal entram junto. */
+  LiveTVView.prototype.favoriteGroupIds = function () {
+    var ids = {};
+    if (!EP.ChannelGroups || !EP.ChannelGroups.enabled()) return ids;
+    for (var i = 0; i < this.allChannels.length; i++) {
+      if (!this.isFavorite(this.allChannels[i].id)) continue;
+      var id = favoriteGroupId(this.allChannels[i]);
+      if (id) ids[id] = true;
+    }
+    return ids;
   };
 
   LiveTVView.prototype.applyCategory = function () {
@@ -266,9 +292,11 @@
       return;
     }
     var selected = this.categories[this.selectedCategoryIndex];
+    var favoriteGroups = selected === 'Favoritos' ? this.favoriteGroupIds() : {};
     for (i = 0; i < this.allChannels.length; i++) {
       var ch = this.allChannels[i];
-      if (selected === 'Todas' || ch.category === selected || (selected === 'Favoritos' && this.isFavorite(ch.id))) list.push(ch);
+      if (selected === 'Todas' || ch.category === selected) list.push(ch);
+      else if (selected === 'Favoritos' && (this.isFavorite(ch.id) || favoriteGroups[favoriteGroupId(ch)])) list.push(ch);
     }
     this.filterChannels(false);
     this.renderGuide();
@@ -636,7 +664,18 @@
       this.renderGuide();
       return;
     }
-    if (selected.sources) selected = selected.sources[0];
+    // Salva todas as qualidades: nos Favoritos o canal continua agrupado e o
+    // player mostra a troca de qualidade (antes só a primeira, FHD, era salva).
+    if (selected.sources) {
+      for (var a = 0; a < selected.sources.length; a++) {
+        var source = selected.sources[a];
+        if (!this.isFavorite(source.id)) LS.toggle('favorites', source);
+        if (this.lazy && !EP.find(this.favoriteChannels, function (c) { return c.id === source.id; })) this.favoriteChannels.push(source);
+      }
+      this.localState = LS.load();
+      this.renderGuide();
+      return;
+    }
     var added = LS.toggle('favorites', selected);
     this.localState = LS.load();
     if (this.lazy && added && !EP.find(this.favoriteChannels, function (c) { return c.id === selected.id; })) this.favoriteChannels.push(selected);
