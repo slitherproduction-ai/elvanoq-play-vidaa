@@ -23,6 +23,11 @@
   // (15–35 s no buffer). Antes de reconectar, um micro-salto de 0,1 s destrava
   // o decodificador sem abrir outra conexão com o servidor.
   var NUDGE_MS = 8000, NUDGE_BUFFER_MS = 3000;
+  // 1.2.15 (telemetria 27/11–03/12, voltar levava ~28 s no ao vivo e ~56 s no
+  // filme): micro-salto que não destravou em 6 s reconecta logo; buffer vazio
+  // com a rede parada (a TV às vezes informa readyState 4 assim) conta como
+  // sem sinal: 8 s no ao vivo, 15 s no filme (antes 12/20 s e só com readyState < 3).
+  var NUDGE_GIVEUP_MS = 6000, STARVED_LIVE_MS = 8000, STARVED_VOD_MS = 15000;
   // Reconexão depois de travar: solta o vídeo e espera antes de abrir de novo,
   // para o servidor da lista liberar a conexão anterior (muitos aceitam só uma).
   var RELOAD_WAIT_LIVE = [2000, 4000, 8000], RELOAD_WAIT_VOD = [3000, 6000, 10000];
@@ -145,6 +150,7 @@
     on('seeked', function () { if (self.nudgeSeek) { self.nudgeSeek = false; return; } self.seekGraceUntil = Date.now() + 8000; self.lastTime = v.currentTime; self.lastProgressAt = Date.now(); });
     on('timeupdate', function () { self.onPositionChanged(); });
     on('loadedmetadata', function () {
+      if (!self.metaAt) self.metaAt = Date.now();
       self.refreshTrackStatus();
       // Retomada depois de travar: volta à última posição do filme/episódio.
       if (self.pendingSeek > 0) { try { v.currentTime = self.pendingSeek; } catch (_) {} self.pendingSeek = 0; }
@@ -245,7 +251,7 @@
     this.content = content;
     if (EP.Telemetry) EP.Telemetry.startSession(this);
     this.seekGraceUntil = 0;
-    this.waitingAt = 0; this.failSince = 0; this.stallSince = 0;
+    this.waitingAt = 0; this.failSince = 0; this.stallSince = 0; this.metaAt = 0;
     S.show(this.root, true);
     this.cancelNextEpisode(false);
     this.title.textContent = content.title || '';
@@ -545,8 +551,10 @@
       try { var resumed = v.play && v.play(); if (resumed && resumed.catch) resumed.catch(function () {}); } catch (_) {}
       return;
     }
-    if (!v.paused && v.readyState < 3 && ahead !== null && ahead <= 500) threshold = this.isLive() ? 12000 : 20000;
-    if (now - this.lastProgressAt < threshold) return;
+    var starved = !v.paused && ahead !== null && ahead <= 500 && (v.readyState < 3 || v.networkState === 1 || v.networkState === 3);
+    if (starved) threshold = this.isLive() ? STARVED_LIVE_MS : STARVED_VOD_MS;
+    var nudgeFailed = this.nudgeAt && now - this.nudgeAt >= NUDGE_GIVEUP_MS;
+    if (!nudgeFailed && now - this.lastProgressAt < threshold) return;
     if (this.stallRetries >= STALL_RETRIES) { this.showFatal('O sinal não voltou. Confira a internet e tente de novo.'); return; }
     this.stallRetries++;
     if (!this.stallSince) this.stallSince = this.lastProgressAt;
@@ -557,7 +565,7 @@
     this.osdTimer.stop();
     this.pendingSeek = this.isLive() ? 0 : Math.max(this.lastGoodPosition || 0, this.lastTime || 0);
     this.lastTime = -1;
-    this.nudgeSeek = false;
+    this.nudgeSeek = false; this.nudgeAt = 0;
     var waits = this.isLive() ? RELOAD_WAIT_LIVE : RELOAD_WAIT_VOD;
     reloadAfter(this, waits[Math.min(this.stallRetries, waits.length) - 1]);
   };

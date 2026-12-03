@@ -1,5 +1,15 @@
 # Changelog — ELVANOQ Play VIDAA
 
+## 1.2.14 — 03/12/2026
+
+Melhorias do player trazidas da LG/Samsung MSX 1.2.14 e 1.2.15 (telemetria de reprodução de 27/11 a 03/12):
+
+- **Recuperação de travamentos mais rápida**: buffer vazio com a rede parada conta como sem sinal mesmo quando a TV informa `readyState` 4; reconecta em 8 s no ao vivo e 15 s no filme (antes 12/20 s). Micro-salto que não destrava em 6 s reconecta na hora (≈ 16 s, antes 30–32 s).
+- **Sem MPEG-TS onde ele não toca** (VIDAA pelo MSX num aparelho Android): ao vivo sempre em HLS, sem troca automática para TS. TVs VIDAA seguem como antes.
+- **Fontes H.265 por último** quando a TV responde que não decodifica H.265; na dúvida, a ordem da lista não muda.
+- **Telemetria**: `session_playing` leva o tempo até tocar e `inicio`/`retomado; metadados N ms`.
+- Testes: `tests/msx-formatos.test.cjs` e `tests/player-watchdog.test.cjs`. `?v=vidaa-1.2.14` nos arquivos alterados.
+
 ## 1.2.13 — 28/11/2026
 
 - **Lista de qualidades no player ao vivo** (igual a Samsung MSX / LG MSX 1.2.13): OK no botão Fonte deixa de alternar em ciclo e abre um painel acima dele com as qualidades do canal, a atual marcada. ↑/↓ escolhe, OK troca, Voltar fecha. Depois da troca o foco continua em Fonte.

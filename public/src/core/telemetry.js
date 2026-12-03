@@ -60,7 +60,7 @@
     /* Novo conteúdo aberto no player: zera os limites por sessão. */
     startSession: function (view) {
       T.endSession();
-      T.session = { id: id(), count: 0, buffering: 0, incident: '', watched: 0, emitted: 0, view: view || null, lastAt: 0, lastPos: null, started: false };
+      T.session = { id: id(), openedAt: Date.now(), count: 0, buffering: 0, incident: '', watched: 0, emitted: 0, view: view || null, lastAt: 0, lastPos: null, started: false };
       if (view) T.fromPlayer(view, 'session_start');
     },
     endSession: function () {
@@ -73,7 +73,13 @@
       var advanced = s.lastPos !== null && pos > s.lastPos && pos - s.lastPos <= 6 * Math.max(1, Number(v.playbackRate) || 1);
       if (active && advanced && elapsed > 0 && elapsed <= 5000) {
         s.watched += elapsed;
-        if (!s.started) { s.started = true; T.fromPlayer(view, 'session_playing'); }
+        if (!s.started) {
+          s.started = true;
+          // 1.2.15: tempo até tocar, se retomou do ponto salvo e quando chegaram os
+          // metadados (filmes abriam em 6–9 s: separa servidor lento de retomada).
+          var c = view.content || {}, meta = view.metaAt && s.openedAt ? view.metaAt - s.openedAt : -1;
+          T.fromPlayer(view, 'session_playing', { duration_ms: s.openedAt ? now - s.openedAt : 0, detail: (c.resumePosition > 0 ? 'retomado' : 'inicio') + (meta >= 0 ? '; metadados ' + meta + ' ms' : '') });
+        }
         if (s.watched - s.emitted >= 60000) { T.fromPlayer(view, 'watch_time', { duration_ms: s.watched - s.emitted }); s.emitted = s.watched; }
       }
       s.lastAt = now; s.lastPos = pos;

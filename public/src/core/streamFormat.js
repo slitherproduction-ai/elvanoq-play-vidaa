@@ -36,7 +36,28 @@
     } catch (_) { return ''; }
   }
 
-  var api = { streamFormatForUrl: streamFormatForUrl, mimeForUrl: mimeForUrl, hlsAlternative: hlsAlternative, rawCredentialVariant: rawCredentialVariant };
+  /* Telemetria 27/11–03/12: o MSX no Android (Chrome do sistema) não toca
+   * MPEG-TS no <video> (5 de 22 aberturas em .ts). TV Samsung (Tizen) e LG
+   * (webOS) têm o player do sistema e seguem como antes. */
+  function tsPlayable(ua) {
+    if (ua === undefined) ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    ua = String(ua);
+    return !/Android/i.test(ua) || /Tizen|Web0S|webOS/i.test(ua);
+  }
+
+  /* A TV decodifica H.265? Só "não" quando o navegador responde vazio às
+   * duas formas do codec; na dúvida, sim (nada muda). */
+  var hevc;
+  function hevcPlayable() {
+    if (hevc !== undefined) return hevc;
+    try {
+      var v = document.createElement('video');
+      hevc = !!(v.canPlayType('video/mp4; codecs="hvc1.1.6.L93.B0"') || v.canPlayType('video/mp4; codecs="hev1.1.6.L93.B0"'));
+    } catch (_) { hevc = true; }
+    return hevc;
+  }
+
+  var api = { tsPlayable: tsPlayable, hevcPlayable: hevcPlayable, streamFormatForUrl: streamFormatForUrl, mimeForUrl: mimeForUrl, hlsAlternative: hlsAlternative, rawCredentialVariant: rawCredentialVariant };
   root.EP = root.EP || {};
   root.EP.StreamFormat = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

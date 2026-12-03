@@ -88,12 +88,23 @@
       var entry = order[i];
       if (!(entry instanceof Array)) { out.push(entry); continue; }
       if (entry.length === 1) { out.push(entry[0]); continue; }
+      entry = hevcLast(entry);
       var row = copy(entry[0]);
       row.group_title = groupName(entry[0].title);
       row.sources = entry;
       out.push(row);
     }
     return out;
+  }
+
+  /* TV sem H.265: as fontes H265 vão para o fim, para o canal abrir numa que
+   * ela decodifica (telemetria: trocas manuais de "FHD H265" para HD/SD). */
+  function hevcLast(sources) {
+    var F = EP.StreamFormat;
+    if (!F || !F.hevcPlayable || F.hevcPlayable()) return sources;
+    var ok = [], late = [];
+    for (var i = 0; i < sources.length; i++) (label(sources[i].title) === 'H265' || /(^|[^a-z0-9])(h\.?265|hevc)(?=$|[^a-z0-9])/i.test(plain(sources[i].title)) ? late : ok).push(sources[i]);
+    return ok.length ? ok.concat(late) : sources;
   }
 
   /* A linha (ou uma das fontes) tem este id? */
