@@ -59,9 +59,9 @@ assert.equal(f.loads, 0, 'pausa não reconecta');
 console.log('player-watchdog.test.cjs: ok');
 // Confirmed starvation: earlier recovery; buffered/unknown streams keep defaults.
 EP.Telemetry={bufferMs:v=>v.ahead,fromPlayer(){}};
-f=fake(true);f.video.paused=false;f.video.readyState=2;f.video.ahead=0;P.startWatchdog.call(f);run(f,20,true);run(f,8,false);assert.equal(f.loads,0);run(f,4,false);assert.equal(f.stallRetries,1,'empty live buffer retries at 12s');run(f,4,false);assert.equal(f.loads,1,'reopens 2 s later');
-f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=0;P.startWatchdog.call(f);run(f,20,true);run(f,16,false);assert.equal(f.loads,0);run(f,4,false);assert.equal(f.stallRetries,1,'empty VOD buffer retries at 20s');run(f,4,false);assert.equal(f.loads,1,'reopens 3 s later');
-f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=5000;P.startWatchdog.call(f);run(f,20,true);run(f,24,false);assert.equal(f.loads,0,'buffered video keeps conservative timeout');
+f=fake(true);f.video.paused=false;f.video.readyState=2;f.video.ahead=0;P.startWatchdog.call(f);run(f,20,true);run(f,4,false);assert.equal(f.stallRetries||0,0);run(f,4,false);assert.equal(f.stallRetries,1,'empty live buffer retries at 8s');run(f,4,false);assert.equal(f.loads,1,'reopens 2 s later');
+f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=0;P.startWatchdog.call(f);run(f,20,true);run(f,12,false);assert.equal(f.stallRetries||0,0);run(f,4,false);assert.equal(f.stallRetries,1,'empty VOD buffer retries at 16s (limite 15s)');run(f,4,false);assert.equal(f.loads,1,'reopens 3 s later');
+f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=5000;P.startWatchdog.call(f);run(f,20,true);run(f,12,false);assert.equal(f.loads,0,'buffered video: micro-salto aos 8 s, sem reconectar');run(f,8,false);assert.equal(f.stallRetries,1,'micro-salto sem efeito: reconecta 6 s depois');
 f=fake(false);f.video.ahead=0;f.video.readyState=2;P.startWatchdog.call(f);run(f,20,true);f.video.seeking=true;run(f,120,false);assert.equal(f.loads,0,'seeking never reconnects');f.video.seeking=false;f.seekGraceUntil=clock+8000;run(f,8,false);assert.equal(f.loads,0,'seek grace is protected');
 f=fake(true);f.video.ahead=0;f.video.readyState=2;P.startWatchdog.call(f);run(f,20,true);document.visibilityState='hidden';run(f,120,false);assert.equal(f.loads,0,'background never reconnects');document.visibilityState='visible';
 console.log('Starvation, buffered stream, seek, grace and background regression tests OK');
@@ -73,11 +73,11 @@ assert.ok(f.nudgeAt>0,'destrava aos 8 s');assert.ok(Math.abs(f.video.currentTime
 run(f,8,true);assert.equal(f.nudgeAt,0,'voltou a andar: zera');assert.equal(f.loads,0);
 // Micro-salto não resolveu: reconecta no tempo normal (30 s do último avanço), uma só vez por travamento.
 f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=15000;f.video.play=()=>{};P.startWatchdog.call(f);run(f,20,true);
-const nudges=[];const orig=f.video;run(f,24,false);assert.ok(f.nudgeAt>0);const firstNudge=f.nudgeAt;run(f,4,false);assert.equal(f.nudgeAt,firstNudge,'um micro-salto por travamento');
-run(f,4,false);assert.equal(f.stallRetries,1,'reconexão aos 32 s, como antes');assert.equal(f.loads,0,'espera antes de abrir');run(f,4,false);assert.equal(f.loads,1,'abre 3 s depois');
+run(f,8,false);assert.ok(f.nudgeAt>0);const firstNudge=f.nudgeAt;run(f,4,false);assert.equal(f.nudgeAt,firstNudge,'um micro-salto por travamento');assert.equal(f.stallRetries||0,0);
+run(f,4,false);assert.equal(f.stallRetries,1,'1.2.15: reconecta 6 s depois do micro-salto (16 s, antes 32 s)');assert.equal(f.loads,0,'espera antes de abrir');run(f,4,false);assert.equal(f.loads,1,'abre 3 s depois');
 // Busca do usuário continua protegida; o micro-salto do destravar não.
 f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=15000;f.video.play=()=>{};P.startWatchdog.call(f);run(f,20,true);run(f,8,false);
-f.video.seeking=true;run(f,24,false);assert.equal(f.stallRetries,1,'seek do micro-salto preso não impede a reconexão');f.video.seeking=false;
+f.video.seeking=true;run(f,24,false);assert.ok(f.stallRetries>=1,'seek do micro-salto preso não impede a reconexão');f.video.seeking=false;
 // Sem buffer conhecido (TV que não informa) ou pausado: nada de micro-salto.
 f=fake(false);f.video.paused=false;f.video.readyState=2;f.video.ahead=null;P.startWatchdog.call(f);run(f,20,true);run(f,24,false);assert.equal(f.nudgeAt,0);
 f=fake(false);f.video.paused=true;f.video.readyState=2;f.video.ahead=15000;P.startWatchdog.call(f);run(f,20,true);run(f,24,false);assert.equal(f.nudgeAt,0);
@@ -87,3 +87,8 @@ const stallsAt=[];for(let i=0;i<60&&!f.fatal;i++){const r=f.stallRetries;run(f,4
 assert.equal(loadsAt.length,3);assert.ok(f.fatal);
 assert.deepEqual(loadsAt.map((t,i)=>Math.ceil((t-stallsAt[i])/4000)*4000),[4000,8000,12000],'3 s, 6 s e 10 s (no passo de 4 s do relógio)');
 console.log('1.2.8: destravar sem reconectar e espera entre tentativas OK');
+
+// 1.2.15: buffer vazio com a rede parada e readyState 4 (Samsung) conta como sem sinal.
+f=fake(true);f.video.paused=false;f.video.readyState=4;f.video.networkState=1;f.video.ahead=0;P.startWatchdog.call(f);run(f,20,true);run(f,4,false);assert.equal(f.stallRetries||0,0);run(f,4,false);assert.equal(f.stallRetries,1,'rede parada: 8 s');
+f=fake(true);f.video.paused=false;f.video.readyState=4;f.video.networkState=2;f.video.ahead=0;P.startWatchdog.call(f);run(f,20,true);run(f,16,false);assert.equal(f.stallRetries||0,0,'baixando (networkState 2) com readyState 4: espera os 20 s');
+console.log('1.2.15: recuperação mais rápida OK');

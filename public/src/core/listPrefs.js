@@ -26,15 +26,20 @@
 
   /* ---------- formato do ao vivo ---------- */
   var MODES = ['auto', 'hls', 'ts'];
+  function tsOk() { var F = EP.StreamFormat; return !F || !F.tsPlayable || F.tsPlayable(); }
   var LiveFormat = EP.LiveFormat = {
     MODES: MODES,
     LABELS: { auto: 'Automático', hls: 'HLS (m3u8)', ts: 'MPEG-TS (ts)' },
     mode: function () { var m = R().read('liveFormatMode:' + currentId); return MODES.indexOf(m) >= 0 ? m : 'auto'; },
     setMode: function (mode) { R().write('liveFormatMode:' + currentId, MODES.indexOf(mode) >= 0 ? mode : 'auto'); },
     remembered: function () { var f = R().read('liveFormat:' + currentId); return f === 'hls' || f === 'ts' ? f : ''; },
-    remember: function (format) { if ((format === 'hls' || format === 'ts') && LiveFormat.mode() === 'auto') R().write('liveFormat:' + currentId, format); },
-    /* Formato para começar: manual vence; no automático, o último que abriu. */
-    preferred: function () { var m = LiveFormat.mode(); return m === 'auto' ? LiveFormat.remembered() : m; },
+    remember: function (format) { if ((format === 'hls' || (format === 'ts' && tsOk())) && LiveFormat.mode() === 'auto') R().write('liveFormat:' + currentId, format); },
+    /* Formato para começar: manual vence; no automático, o último que abriu.
+     * Onde .ts não toca (MSX no Android), sempre HLS. */
+    preferred: function () {
+      if (!tsOk()) return 'hls';
+      var m = LiveFormat.mode(); return m === 'auto' ? LiveFormat.remembered() : m;
+    },
     formatOf: function (url) {
       var m = /\/live\/[^?#]+\.(m3u8|ts)(?:[?#]|$)/i.exec(String(url || ''));
       return m ? (m[1].toLowerCase() === 'ts' ? 'ts' : 'hls') : '';
@@ -46,6 +51,7 @@
     },
     alternative: function (url) {
       var f = LiveFormat.formatOf(url);
+      if (f === 'hls' && !tsOk()) return '';
       return f ? LiveFormat.withFormat(url, f === 'ts' ? 'hls' : 'ts') : '';
     },
     apply: function (url) { return LiveFormat.withFormat(url, LiveFormat.preferred()); }
