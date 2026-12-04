@@ -58,6 +58,12 @@
       advice: 'Fale com a sua revenda para renovar. Depois, é só tentar de novo.',
       checks: [internetOk(), serverOk(), fail('Conta', 'Vencida')], primary: 'retry'
     });
+    if (lower.indexOf('não está ativa no servidor') >= 0) return make('inactive', {
+      title: 'A lista venceu ou foi bloqueada',
+      message: 'O servidor da lista respondeu, mas não liberou esta conta. Isso acontece quando a lista vence ou é bloqueada pela revenda.',
+      advice: 'Fale com a sua revenda para renovar. Depois, é só tentar de novo.',
+      checks: [internetOk(), serverOk(), fail('Conta', 'Não liberada')], primary: 'retry'
+    });
     if (lower.indexOf('bloqueada no servidor') >= 0) return make('blockedAccount', {
       title: 'A lista está bloqueada',
       message: 'O servidor respondeu, mas a conta desta lista está bloqueada ou desativada.',

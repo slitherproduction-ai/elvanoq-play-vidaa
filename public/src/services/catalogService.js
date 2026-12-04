@@ -128,6 +128,45 @@
     return '';
   }
 
+  /* Lista vencida em painéis que não respondem o JSON do Xtream: alguns devolvem
+   * corpo vazio, "null", um texto ("Account expired") ou avisos do PHP antes do
+   * JSON. Antes de dizer "não é uma lista", o app lê o JSON mesmo com lixo em
+   * volta, procura o motivo no texto e testa o servidor com um usuário falso:
+   * se ele responder como Xtream, o endereço está certo e é a conta que não
+   * foi liberada (vencida ou bloqueada). */
+  var NOT_LIST = 'O servidor respondeu algo que não é uma lista. Confira o endereço do servidor.';
+  var INACTIVE = 'A lista não está ativa no servidor: ela venceu ou foi bloqueada. Fale com a sua revenda para renovar.';
+  function bodyText(response) { return String((response && response.text) || '').replace(/^[\s\uFEFF]+|\s+$/g, ''); }
+  function lenientJson(text) {
+    var value = EP.Http.json({ text: text });
+    if (value !== null) return value;
+    var a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if (a > 0 && b > a) { try { return JSON.parse(text.slice(a, b + 1)); } catch (_) {} }
+    return null;
+  }
+  function textProblem(text) {
+    if (!text || text.length > 1000 || text.charAt(0) === '<') return '';
+    var t = EP.lower(text);
+    if (/expir|vencid|venceu/.test(t)) return 'A lista venceu. Fale com a sua revenda para renovar.';
+    if (/banned|blocked|disabled|bloquead|desativad/.test(t)) return 'A lista está bloqueada no servidor. Fale com a sua revenda.';
+    return '';
+  }
+  function emptyish(text) { return /^(null|false|0|\[\]|\{\})?$/i.test(text); }
+  function inactiveAccount(xt, ownText) {
+    return EP.Http.get(R().buildXtreamApiUrl(xt.host, 'elvanoq-verifica', 'elvanoq-verifica', ''), 15000).then(function (probe) {
+      var text = bodyText(probe), json = lenientJson(text);
+      if (json && typeof json === 'object' && json.user_info) return true;
+      return probe.status >= 200 && probe.status < 300 && emptyish(ownText) && emptyish(text);
+    }, function () { return false; });
+  }
+  function notAList(xt, text, account) {
+    var known = textProblem(text);
+    if (known) return Promise.reject(new Error(known));
+    return inactiveAccount(xt, text).then(function (inactive) {
+      throw new Error(inactive ? INACTIVE : account && typeof account === 'object' ? 'Não foi possível conectar ao servidor da lista.' : NOT_LIST);
+    });
+  }
+
   /* Sem resposta do servidor da lista: o motivo provável (EP.ConnectionDiagnosis). */
   function explainFailure(url, error, fallback) {
     if (!EP.ConnectionDiagnosis) return Promise.reject(fail(error, fallback));
@@ -156,8 +195,14 @@
     noteFreeConnections(null);
     return EP.Http.get(playlist.credentials.url, 60000).then(function (response) {
       if (response.status < 200 || response.status >= 300) throw new Error('O servidor da lista não aceitou a solicitação.');
-      if (!response.text) throw new Error('A lista retornou vazia.');
+      var getPhp = /\/get\.php\?/i.test(playlist.credentials.url || '');
+      if (!response.text || (getPhp && emptyish(bodyText(response)))) throw new Error(getPhp ? INACTIVE : 'A lista retornou vazia.');
       var head = response.text.slice(0, 64).replace(/^[\s\uFEFF]+/, '');
+      if (getPhp && head.charAt(0) !== '#') {
+        var info = head.charAt(0) === '{' ? lenientJson(bodyText(response)) : null;
+        var problem = info && info.user_info ? accountProblem(info.user_info) : textProblem(bodyText(response));
+        if (problem) throw new Error(problem);
+      }
       if (head.charAt(0) === '[' || head.charAt(0) === '{') throw new Error('O link cadastrado é uma API Xtream, não um arquivo M3U. No Portal, cadastre a lista como Xtream (servidor, usuário e senha).');
       var parsed = R().parseM3u(response.text);
       if (!parsed.items.length) throw new Error('A lista M3U não tem canais ou está num formato não reconhecido.');
@@ -173,9 +218,8 @@
       var status = response.status;
       if (status === 401 || status === 403) throw new Error('O servidor recusou o acesso (HTTP ' + status + '). Confira o usuário e a senha da lista ou fale com a sua revenda.');
       if (status >= 500) throw new Error('O servidor da lista está fora do ar ou sobrecarregado (HTTP ' + status + '). Tente novamente em alguns minutos.');
-      var account = EP.Http.json(response);
-      if (!account || typeof account !== 'object') throw new Error('O servidor respondeu algo que não é uma lista. Confira o endereço do servidor.');
-      if (!account.user_info) throw new Error('Não foi possível conectar ao servidor da lista.');
+      var text = bodyText(response), account = lenientJson(text);
+      if (!account || typeof account !== 'object' || !account.user_info) return notAList(xt, text, account);
       if (EP.Clock && account.server_info) EP.Clock.noteTimestamp(account.server_info.timestamp_now);
       var problem = accountProblem(account.user_info);
       noteFreeConnections(account.user_info);

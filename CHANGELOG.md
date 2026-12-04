@@ -1,5 +1,10 @@
 # Changelog — ELVANOQ Play VIDAA
 
+## 1.2.15 — 04/12/2026
+
+- **Lista vencida**: quando o servidor não devolve o JSON do Xtream (corpo vazio, "null", um texto ou avisos do PHP antes do JSON), o app não diz mais "A resposta não é uma lista". Ele lê o JSON mesmo com lixo em volta (status Expired → "A lista venceu em dd/mm/aaaa"), reconhece textos como "expired"/"vencida", e testa o servidor com um usuário falso: se ele responder como Xtream, mostra **"A lista venceu ou foi bloqueada"** (fale com a sua revenda). Endereço errado continua "A resposta não é uma lista". Vale também para links M3U get.php vazios.
+- Teste: `tests/list-expired.test.cjs`.
+
 ## 1.2.14 — 03/12/2026
 
 Melhorias do player trazidas da LG/Samsung MSX 1.2.14 e 1.2.15 (telemetria de reprodução de 27/11 a 03/12):
