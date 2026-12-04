@@ -9,7 +9,7 @@ binding = "ASSETS"
 run_worker_first = true
 
 [vars]
-APP_VERSION = "1.2.14"
+APP_VERSION = "1.2.15"
 APP_SCHEME = "http"
 PUBLIC_HOST = "vidaa.elvanoqplay.com"   # onde o app abre (HTTP)
 AUTO_OPEN = "false"
