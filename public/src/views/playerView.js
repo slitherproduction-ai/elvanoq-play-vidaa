@@ -101,6 +101,8 @@
     var zapKeys = document.createElement('div'); zapKeys.className = 'zap-keys'; zapKeys.textContent = '▲\n▼';
     var zapText = document.createElement('span'); zapText.textContent = 'Trocar de canal';
     this.zapHint.appendChild(zapKeys); this.zapHint.appendChild(zapText);
+    // 1.2.17 (igual ao Roku): ao lado, o botão da tecla de favoritar.
+    this.favHint = S.el(osd, { x: 364, y: 958, w: 420, h: 56, className: 'zap-hint fav-hint', visible: false });
     // Lista de qualidade/fonte: OK em Fonte abre as opções logo acima do botão.
     this.sourcePanel = S.group(osd, { visible: false });
     this.sourcePanelBox = S.el(this.sourcePanel, { x: 944, y: 640, w: 400, className: 'source-panel' });
@@ -851,7 +853,8 @@
     S.setButton(this.controlLabels[3], 'subtitles', 'Áudio e legendas');
     if (live) S.setButton(this.controlLabels[4], 'heart', '');
     else S.setButton(this.controlLabels[4], 'speed', this.speedLabel());
-    S.toggle(this.controlLabels[4], 'fav-on', live && LS.isFavorite(this.content && this.content.id));
+    S.toggle(this.controlLabels[4], 'fav-on', live && !!this.content && this.isLiveFavorite());
+    this.renderFavHint();
     // A dica de teclas antiga não existe no canvas.
     if (this.controls) this.controls.style.visibility = 'hidden';
     // Direita: Áudio, Legendas e (ao vivo com fontes) Fonte, alinhados à margem.
@@ -1044,17 +1047,48 @@
 
   /* Ao vivo, o 3º botão (+10s, sem uso no ao vivo) vira Favoritar/Favorito. */
   PlayerView.prototype.isLiveFavoriteControl = function () { return this.isLive() && !this.isCatchup(); };
+  /* Canal agrupado: favorito se alguma qualidade for (igual à lista). */
+  PlayerView.prototype.isLiveFavorite = function () {
+    var c = this.content || {}, sources = c.sources && c.sources.length ? c.sources : null;
+    if (!sources) return LS.isFavorite(c.id);
+    for (var i = 0; i < sources.length; i++) if (LS.isFavorite(sources[i].id)) return true;
+    return LS.isFavorite(c.id);
+  };
+  /* Favoritar no player vale para todas as qualidades do canal (como na lista):
+   * marcar salva todas; desmarcar tira todas. */
+  PlayerView.prototype.emitLiveFavorite = function () {
+    var c = this.content, sources = c.sources && c.sources.length ? c.sources : [c], fav = this.isLiveFavorite(), i;
+    for (i = 0; i < sources.length; i++) {
+      if (LS.isFavorite(sources[i].id) !== fav) continue;
+      this.events.emit('favoriteRequested', { id: sources[i].id, title: sources[i].title || c.title, category: sources[i].category || c.category });
+    }
+    return !fav;
+  };
+  PlayerView.prototype.renderFavHint = function () {
+    var el = this.favHint;
+    if (!el) return;
+    var live = this.liveNoSeek() && this.isLiveFavoriteControl();
+    S.show(el, live);
+    if (!live) return;
+    var fav = this.isLiveFavorite();
+    el.innerHTML = '';
+    var k = document.createElement('span'); k.className = 'key-chip blue'; k.textContent = EP.OPTIONS_LABEL;
+    var heart = EP.icon('heart', 22); heart.className += ' kh-heart' + (fav ? ' fav-on' : '');
+    var t = document.createElement('span'); t.textContent = EP.tr(fav ? 'Tirar dos favoritos' : 'Favoritar');
+    el.appendChild(k); el.appendChild(heart); el.appendChild(t);
+  };
   PlayerView.prototype.renderFavoriteControl = function () {
     var control = this.controlLabels[2];
+    this.renderFavHint();
     if (!this.isLiveFavoriteControl()) { S.toggle(control, 'fav-on', false); S.setButton(control, '', '+10s'); return; }
     // 1.2.9: coração (cheio = favorito), igual ao Android.
-    var fav = LS.isFavorite(this.content.id);
+    var fav = this.isLiveFavorite();
     S.setButton(control, 'heart', fav ? 'Favorito' : 'Favoritar');
     S.toggle(control, 'fav-on', fav);
   };
   PlayerView.prototype.toggleLiveFavorite = function () {
-    this.events.emit('favoriteRequested', { id: this.content.id, title: this.content.title, category: this.content.category });
-    this.hint.textContent = LS.isFavorite(this.content.id) ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.';
+    this.emitLiveFavorite();
+    this.hint.textContent = this.isLiveFavorite() ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.';
     this.renderFavoriteControl();
   };
 
@@ -1075,8 +1109,8 @@
 
   /* Ao vivo: o coração da faixa de botões favorita o canal (igual à tecla de opções). */
   PlayerView.prototype.toggleFavoriteFromPill = function () {
-    this.events.emit('favoriteRequested', { id: this.content.id, title: this.content.title, category: this.content.category });
-    this.hint.textContent = LS.isFavorite(this.content.id) ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.';
+    this.emitLiveFavorite();
+    this.hint.textContent = this.isLiveFavorite() ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.';
     this.layoutControls();
   };
 

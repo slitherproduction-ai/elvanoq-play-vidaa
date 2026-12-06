@@ -577,3 +577,15 @@ video.sg-video::-webkit-media-controls { display: none !important; }
     linear-gradient(135deg, rgba(47,123,255,0.10), rgba(7,11,20,0) 60%),
     linear-gradient(155deg, #0F1A31 0%, rgba(15,26,49,0.35) 32%, #070B14 70%);
 }
+
+/* 1.2.17: teclas como botões (igual ao Roku) — [OK] Tela cheia · [AZUL] ♡ Favoritar. */
+.key-hint { position: absolute; display: flex; align-items: center; gap: 22px; white-space: nowrap; overflow: hidden; font-size: 19px; color: #b8c1ce; }
+.key-hint .kh-item { display: inline-flex; align-items: center; gap: 9px; }
+.key-hint .kh-alt { color: #7c8797; font-size: 17px; }
+.key-chip { display: inline-block; min-width: 34px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 8px; border: 1.5px solid rgba(238, 242, 248, 0.28); color: #eef2f8; font-size: 15px; font-weight: 700; line-height: 27px; text-align: center; letter-spacing: 0.04em; }
+.key-chip.blue { background: #2f6bff; border-color: #2f6bff; color: #fff; }
+.kh-heart { display: inline-block; color: #b8c1ce; vertical-align: middle; }
+.kh-heart.fav-on { color: #ff5a5f; }
+.kh-heart.fav-on path { fill: #ff5a5f; stroke: #ff5a5f; }
+.zap-hint.fav-hint { gap: 10px; }
+.zap-hint.fav-hint .key-chip { height: 34px; line-height: 31px; }

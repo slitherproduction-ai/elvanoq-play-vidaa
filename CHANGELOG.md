@@ -1,5 +1,11 @@
 # Changelog — ELVANOQ Play VIDAA
 
+## 1.2.16 — 06/12/2026
+
+- **Dica de favoritar igual à do Roku**: embaixo da prévia da TV ao Vivo, as teclas aparecem como botões — `[OK] Tela cheia` e `[AZUL] ♡ Favoritar este canal` (ou "Tirar dos favoritos", com o coração vermelho); sem prévia, também `[→] Prévia`; com prévia, "ou → de novo" (controles do MSX nem sempre mandam AZUL). Depois de favoritar, o texto confirma por 2 s ("Adicionado aos favoritos" / "Removido dos favoritos"). Avisos (PIN, prévia que não abriu) aparecem no lugar dos botões.
+- **Player ao vivo**: ao lado de "Trocar de canal", o botão `[AZUL] ♡ Favoritar` / "Tirar dos favoritos". Favoritar no player vale para todas as qualidades do canal agrupado (como na lista), e a lista volta com os corações atualizados.
+- `?v=vidaa-1.2.16` em `ns.js`, `i18n-en.js`, `liveTVView.js`, `playerView.js` e `app.css`.
+
 ## 1.2.15 — 04/12/2026
 
 - **Lista vencida**: quando o servidor não devolve o JSON do Xtream (corpo vazio, "null", um texto ou avisos do PHP antes do JSON), o app não diz mais "A resposta não é uma lista". Ele lê o JSON mesmo com lixo em volta (status Expired → "A lista venceu em dd/mm/aaaa"), reconhece textos como "expired"/"vencida", e testa o servidor com um usuário falso: se ele responder como Xtream, mostra **"A lista venceu ou foi bloqueada"** (fale com a sua revenda). Endereço errado continua "A resposta não é uma lista". Vale também para links M3U get.php vazios.
