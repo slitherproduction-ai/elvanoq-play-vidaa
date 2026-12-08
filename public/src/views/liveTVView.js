@@ -160,6 +160,9 @@
     this.lazy = false; this.isLoading = false; this.loadError = ''; this.favoriteChannels = []; this.loadingCategoryId = '';
     this.localState = LS.load();
     this.requestTimer = new EP.Timer(0.35, false, function () { self.requestCurrentCategory(); });
+    // Listas M3U: a lista da categoria é montada 0,3 s depois do último ▲/▼.
+    this.categoryPending = false;
+    this.categoryTimer = new EP.Timer(0.3, false, function () { self.flushCategory(); });
     this.bindPreview(this.preview);
   }
 
@@ -200,6 +203,7 @@
 
   LiveTVView.prototype.setCatalog = function (payload) {
     if (!payload) return;
+    this.categoryPending = false; this.categoryTimer.stop();
     this.localState = LS.load();
     if (payload.lazy) { this.setLazyCatalog(payload); return; }
     this.lazy = false;
@@ -251,12 +255,18 @@
   LiveTVView.prototype.favoriteCount = function () {
     var source = this.lazy ? this.favoriteChannels : this.allChannels, n = 0, seen = {};
     var groups = EP.ChannelGroups && EP.ChannelGroups.enabled();
+    // A contagem aparece na coluna de categorias e era refeita a cada página
+    // da lista (todos os canais x todos os favoritos). Agora só quando a lista
+    // de canais, os favoritos ou o "Juntar qualidades" mudam.
+    var cache = this.favoriteCountCache;
+    if (cache && cache.source === source && cache.favorites === this.localState.favorites && cache.groups === groups) return cache.n;
     for (var i = 0; i < source.length; i++) {
       if (!this.isFavorite(source[i].id)) continue;
       var id = groups ? favoriteGroupId(source[i]) : '';
       if (id) { if (seen[id]) continue; seen[id] = true; }
       n++;
     }
+    this.favoriteCountCache = { source: source, favorites: this.localState.favorites, groups: groups, n: n };
     return n;
   };
 
@@ -271,11 +281,14 @@
   LiveTVView.prototype.favoriteGroupIds = function () {
     var ids = {};
     if (!EP.ChannelGroups || !EP.ChannelGroups.enabled()) return ids;
+    var cache = this.favoriteGroupCache;
+    if (cache && cache.source === this.allChannels && cache.favorites === this.localState.favorites) return cache.ids;
     for (var i = 0; i < this.allChannels.length; i++) {
       if (!this.isFavorite(this.allChannels[i].id)) continue;
       var id = favoriteGroupId(this.allChannels[i]);
       if (id) ids[id] = true;
     }
+    this.favoriteGroupCache = { source: this.allChannels, favorites: this.localState.favorites, ids: ids };
     return ids;
   };
 
@@ -382,10 +395,25 @@
     if (next < this.categoryOffset) this.categoryOffset = next;
     else if (next >= this.categoryOffset + ROWS) this.categoryOffset = next - (ROWS - 1);
     this.stopPreview();
+    if (this.lazy) { this.applyCategory(); return; }
+    // M3U: montar e agrupar milhares de canais a cada toque travava a TV com
+    // ▲/▼ segurado. A coluna de categorias anda na hora; a lista vem depois.
+    this.categoryPending = true;
+    this.renderGuide();
+    this.categoryTimer.start();
+  };
+
+  /* Categoria escolhida e ainda não aplicada: aplica agora. */
+  LiveTVView.prototype.flushCategory = function () {
+    this.categoryTimer.stop();
+    if (!this.categoryPending) return;
+    this.categoryPending = false;
     this.applyCategory();
   };
 
   LiveTVView.prototype.handleKey = function (key) {
+    var stepping = this.focusColumn === 'categories' && (key === 'up' || key === 'down' || key === 'channelUp' || key === 'channelDown') && !(key === 'up' && this.atFirstRow());
+    if (this.categoryPending && !stepping) this.flushCategory();
     if (this.searchFocus) return this.handleSearchKey(key);
     if (key === 'up' && this.atFirstRow()) { this.focusSearch(this.focusColumn); return true; }
     if (key === 'down' || key === 'channelDown') { this.moveChannel(key === 'down' ? 1 : ROWS); return true; }
@@ -740,7 +768,18 @@
     return false;
   };
 
-  LiveTVView.prototype.isFavorite = function (id) { return LS.contains(this.localState.favorites, id); };
+  /* Índice dos favoritos, refeito só quando a lista salva muda (LS.load()
+   * devolve outra lista). Antes cada consulta percorria até 300 favoritos. */
+  LiveTVView.prototype.isFavorite = function (id) {
+    var favorites = this.localState.favorites || [];
+    if (this.favoriteIndexSource !== favorites) {
+      var index = {};
+      for (var i = 0; i < favorites.length; i++) if (favorites[i]) index['#' + favorites[i].id] = true;
+      this.favoriteIndex = index;
+      this.favoriteIndexSource = favorites;
+    }
+    return this.favoriteIndex['#' + id] === true;
+  };
 
   LiveTVView.prototype.isRowFavorite = function (row) {
     if (!row.sources) return this.isFavorite(row.id);

@@ -31,14 +31,27 @@
     });
   }
 
+  /* Resultados guardados por nome: cada troca de categoria e cada contagem de
+   * favoritos refazia NFD + 4 expressões por canal (milhares por vez na TV). */
+  var MEMO_LIMIT = 40000, keyMemo = {}, labelMemo = {}, keyCount = 0, labelCount = 0;
+
   function label(name) {
-    var text = plain(name);
-    for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0].test(text)) return LABELS[i][1];
-    return '';
+    var id = '#' + String(name || '');
+    if (Object.prototype.hasOwnProperty.call(labelMemo, id)) return labelMemo[id];
+    var text = plain(name), out = '';
+    for (var i = 0; i < LABELS.length; i++) if (LABELS[i][0].test(text)) { out = LABELS[i][1]; break; }
+    if (++labelCount > MEMO_LIMIT) { labelMemo = {}; labelCount = 1; }
+    labelMemo[id] = out;
+    return out;
   }
 
   function key(name) {
-    return plain(name).toLowerCase().replace(SUPER, ' ').replace(TOKEN, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/^\s+|\s+$/g, '');
+    var id = '#' + String(name || '');
+    if (Object.prototype.hasOwnProperty.call(keyMemo, id)) return keyMemo[id];
+    var out = plain(name).toLowerCase().replace(SUPER, ' ').replace(TOKEN, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (++keyCount > MEMO_LIMIT) { keyMemo = {}; keyCount = 1; }
+    keyMemo[id] = out;
+    return out;
   }
 
   function groupName(name) {
