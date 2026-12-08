@@ -1,5 +1,15 @@
 # Changelog — ELVANOQ Play VIDAA
 
+## 1.2.17 — 08/12/2026
+
+Auditoria de desempenho da TV ao Vivo (VIDAA), na mesma linha das melhorias do Android 2.17.93 e do Vega 1.2.10:
+
+- **Contagem de Favoritos guardada**: a coluna de categorias mostra quantos favoritos há, e essa conta era refeita a cada página da lista (cada canal da lista comparado com cada favorito, e o nome de cada favorito limpo de novo). Agora só é refeita quando a lista de canais, os favoritos ou o "Juntar qualidades" mudam. O mesmo para os grupos de favoritos da categoria Favoritos.
+- **Favoritos com índice**: `isFavorite` consulta um índice por id, refeito só quando a lista salva muda (antes percorria até 300 favoritos a cada linha).
+- **Juntar qualidades**: `EP.ChannelGroups.key` e `label` guardam o resultado por nome (antes: NFD + 4 expressões por canal a cada troca de categoria).
+- **Listas M3U**: com ▲/▼ na coluna de categorias, a lista da categoria é montada 0,3 s depois do último toque (antes, a cada toque). Qualquer outra tecla aplica na hora. Listas Xtream sob demanda seguem como antes.
+- Teste novo: `tests/live-performance.test.cjs`. `?v=vidaa-1.2.17` em `ns.js`, `liveTVView.js` e `channelGroups.js`.
+
 ## 1.2.16 — 06/12/2026
 
 - **Dica de favoritar igual à do Roku**: embaixo da prévia da TV ao Vivo, as teclas aparecem como botões — `[OK] Tela cheia` e `[AZUL] ♡ Favoritar este canal` (ou "Tirar dos favoritos", com o coração vermelho); sem prévia, também `[→] Prévia`; com prévia, "ou → de novo" (controles do MSX nem sempre mandam AZUL). Depois de favoritar, o texto confirma por 2 s ("Adicionado aos favoritos" / "Removido dos favoritos"). Avisos (PIN, prévia que não abriu) aparecem no lugar dos botões.

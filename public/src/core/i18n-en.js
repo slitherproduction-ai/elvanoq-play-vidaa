@@ -11,6 +11,7 @@
     'Não há outras faixas de áudio nem legendas neste stream.': 'There are no other audio tracks or subtitles in this stream.',
     "Voltar · Ajustes": "Back · Settings",
     "O que mudou": "What's new",
+    "TV ao Vivo mais leve: rolar a lista e trocar de categoria não engasgam mais em listas grandes.": "Lighter Live TV: scrolling the list and switching categories no longer stutter on large lists.",
     "Também nesta versão": "Also in this version",
     "Ficha do aplicativo": "App details",
     "Suporte": "Support",
