@@ -94,6 +94,7 @@
       if (self.selectedIndex === HOME) self.views[HOME].isActive = true;
       self.refreshCurrent(true);
       // Ao vivo: a lista volta com o canal que estava tocando e a prévia nele.
+      if (self.selectedIndex === LIVE) self.views[LIVE].setRecent(self.recentLiveItems());
       if (liveItem && self.selectedIndex === LIVE && !d.isVisible()) self.views[LIVE].returnToChannel(liveItem.id);
       self.scheduleCatalogRefresh();
     });
@@ -186,8 +187,9 @@
       base.items = this.pool().slice(0, 3000); base.categories = this.allCategoryNames();
       base.categoryLists = { live: this.categoryList('live'), movies: this.categoryList('movies'), series: this.categoryList('series') };
     }
+    if (index === LIVE && !this.lazy) base.recent = this.recentLiveItems();
     if (!this.lazy) return base;
-    if (index === LIVE) return { lazy: true, liveCategories: CV.filterCategories('live', this.liveCategories), favorites: this.savedItems('live') };
+    if (index === LIVE) return { lazy: true, liveCategories: CV.filterCategories('live', this.liveCategories), favorites: this.savedItems('live'), recent: this.recentLiveItems() };
     if (index === MOVIES) return { lazy: true, lazyCategories: CV.filterCategories('movies', this.movieCategories) };
     if (index === SERIES) return { lazy: true, lazyCategories: CV.filterCategories('series', this.seriesCategories) };
     if (index === SEARCH) return { lazy: true, items: [] };
@@ -706,17 +708,49 @@
     entry.id = item.id; entry.title = item.title; entry.category = item.category; entry.updated_at = new Date().toISOString();
     state.history = LS.upsert(LS.remove(state.history, item.id), entry);
     LS.save(state);
+    this.watchRecentLive(content, entry);
+  };
+
+  /* Últimos assistidos: o canal entra depois de ~10 s tocando (zapping não conta). */
+  var RECENT_LIVE_MS = 10000;
+  AppShell.prototype.watchRecentLive = function (content, entry) {
+    var self = this, tries = 0;
+    clearTimeout(this.recentLiveTimer);
+    function check() {
+      var pv = self.playerView, v = pv && pv.video;
+      if (!pv || pv.content !== content) return;
+      if (v && !v.paused && v.currentTime > 0) { LS.touchRecentLive(entry); return; }
+      if (++tries < 6) self.recentLiveTimer = setTimeout(check, 5000);
+    }
+    this.recentLiveTimer = setTimeout(check, RECENT_LIVE_MS);
+  };
+
+  AppShell.prototype.recentLiveItems = function () {
+    var saved = LS.load().recent_live || [], out = [];
+    for (var i = saved.length - 1; i >= 0; i--) {
+      var item = this.resolveCatalogItem(saved[i]);
+      if (item) out.push(item);
+    }
+    return out;
   };
 
   /* ---------- opções do canal e rever programas ---------- */
   AppShell.prototype.openChannelOptions = function (item) {
     var self = this, live = this.views[LIVE];
     var favorite = LS.isFavorite(item.id);
+    var recent = live.isRecentCategory && live.isRecentCategory();
     this.app.openList({
       title: EP.displayTitle(item.title), subtitle: 'Opções do canal',
-      items: [{ label: favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos', action: 'favorite' }].concat(item.archive_days > 0 ? [{ label: 'Rever programas', meta: 'Até ' + item.archive_days + (item.archive_days === 1 ? ' dia' : ' dias'), action: 'catchup' }] : []),
+      items: (recent ? [{ label: 'Remover dos últimos assistidos', action: 'recent' }] : []).concat([{ label: favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos', action: 'favorite' }]).concat(item.archive_days > 0 ? [{ label: 'Rever programas', meta: 'Até ' + item.archive_days + (item.archive_days === 1 ? ' dia' : ' dias'), action: 'catchup' }] : []),
       onSelect: function (index, entry) {
-        if (entry.action === 'favorite') { self.app.dialog.close(); live.toggleFavorite(); }
+        if (entry.action === 'recent') {
+          self.app.dialog.close();
+          var ids = [item.id];
+          for (var s = 0; item.sources && s < item.sources.length; s++) ids.push(item.sources[s].id);
+          LS.removeRecentLive(ids);
+          live.setRecent(self.recentLiveItems());
+        }
+        else if (entry.action === 'favorite') { self.app.dialog.close(); live.toggleFavorite(); }
         else self.openCatchupList(item);
       }
     });
