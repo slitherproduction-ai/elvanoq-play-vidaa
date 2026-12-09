@@ -4,10 +4,10 @@
 (function (EP) {
   'use strict';
   var KEY = 'local_state';
-  var LIMITS = { favorites: 300, watch_later: 200, continue_watching: 60, history: 80 };
+  var LIMITS = { favorites: 300, watch_later: 200, continue_watching: 60, history: 80, recent_live: 4 };
 
   function defaults() {
-    return { favorites: [], watch_later: [], continue_watching: [], history: [], parental: { enabled: false, locked_categories: [] } };
+    return { favorites: [], watch_later: [], continue_watching: [], history: [], recent_live: [], parental: { enabled: false, locked_categories: [] } };
   }
 
   function sanitizeItem(item) {
@@ -48,6 +48,7 @@
       state.watch_later = sanitizeItems(state.watch_later);
       state.continue_watching = sanitizeItems(state.continue_watching);
       state.history = sanitizeItems(state.history);
+      state.recent_live = sanitizeItems(state.recent_live);
       if (!state.parental) state.parental = { enabled: false, locked_categories: [] };
       return state;
     },
@@ -77,6 +78,19 @@
       LocalState.save(state);
       return !exists;
     },
+    /* Últimos canais assistidos (TV ao Vivo): no máximo 4, o mais antigo sai. */
+    touchRecentLive: function (item) {
+      if (!item || !item.id) return;
+      var state = LocalState.load();
+      state.recent_live = LocalState.upsert(LocalState.remove(state.recent_live || [], String(item.id)), item);
+      LocalState.save(state);
+    },
+    removeRecentLive: function (ids) {
+      var state = LocalState.load(), list = state.recent_live || [];
+      for (var i = 0; i < ids.length; i++) list = LocalState.remove(list, String(ids[i]));
+      state.recent_live = list;
+      LocalState.save(state);
+    },
     isFavorite: function (id) { return LocalState.contains(LocalState.load().favorites, id); },
     resumePositionFor: function (item) {
       if (!item || !item.id) return 0;
@@ -86,7 +100,7 @@
     },
     clearHistory: function () {
       var state = LocalState.load();
-      state.history = []; state.continue_watching = [];
+      state.history = []; state.continue_watching = []; state.recent_live = [];
       LocalState.save(state);
     }
   };

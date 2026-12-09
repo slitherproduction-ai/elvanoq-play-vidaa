@@ -27,7 +27,9 @@
   var CAT_X = 64, CAT_W = 360, CH_X = 476, CH_W = 700, PV_X = 1230, PV_W = 626, PV_H = 352, GUIDE_Y = 580;
   var PV_DY = 440 - PV_H;
   var PREVIEW_RELEASE_MS = 1200;
+  var RECENT = 'Últimos assistidos';
   var FIXED = { 'Todas': true, 'Favoritos': true };
+  FIXED[RECENT] = true;
 
   function lower(value) { return EP.lower(EP.text(value)); }
 
@@ -209,7 +211,8 @@
     this.lazy = false;
     this.allChannels = [];
     for (var i = 0; i < payload.items.length; i++) if (!payload.items[i].type || payload.items[i].type === 'live') this.allChannels.push(payload.items[i]);
-    this.allCategories = ['Todas', 'Favoritos'].concat((payload.categories || []).filter(function (c) { return !!c; }));
+    this.recentChannels = payload.recent || [];
+    this.allCategories = this.fixedNames().concat((payload.categories || []).filter(function (c) { return !!c; }));
     this.allCategoryIds = [];
     this.selectedCategoryIndex = 0; this.categoryOffset = 0;
     this.filterCategories(false);
@@ -218,14 +221,16 @@
 
   LiveTVView.prototype.setLazyCatalog = function (payload) {
     this.favoriteChannels = payload.favorites || [];
+    this.recentChannels = payload.recent || [];
     var categories = payload.liveCategories || [];
-    var signature = categories.length + (categories.length ? ':' + categories[0].id + ':' + categories[categories.length - 1].id : '');
+    var signature = categories.length + (categories.length ? ':' + categories[0].id + ':' + categories[categories.length - 1].id : '') + (this.recentChannels.length ? ':r' : '');
     if (this.lazy && this.lazySignature === signature) {
-      if (this.selectedCategoryIndex === 0) this.applyCategory(); else this.renderGuide();
+      if (this.isFixedSelected()) this.applyCategory(); else this.renderGuide();
       return;
     }
     this.lazy = true; this.lazySignature = signature;
-    this.allCategories = ['Favoritos']; this.allCategoryIds = [''];
+    this.allCategories = this.fixedNames(); this.allCategoryIds = [];
+    for (var f = 0; f < this.allCategories.length; f++) this.allCategoryIds.push('');
     for (var i = 0; i < categories.length; i++) { this.allCategories.push(categories[i].name); this.allCategoryIds.push(categories[i].id); }
     this.selectedCategoryIndex = 0; this.categoryOffset = 0; this.loadingCategoryId = '';
     this.filterCategories(false);
@@ -235,7 +240,7 @@
   };
 
   LiveTVView.prototype.requestCurrentCategory = function () {
-    if (!this.lazy || this.selectedCategoryIndex === 0) return;
+    if (!this.lazy || this.isFixedSelected()) return;
     var id = this.categoryIds[this.selectedCategoryIndex];
     if (this.loadingCategoryId === id) return;
     this.loadingCategoryId = id;
@@ -243,7 +248,7 @@
   };
 
   LiveTVView.prototype.setCategoryItems = function (payload) {
-    if (!this.lazy || !payload || this.selectedCategoryIndex === 0 || payload.id !== this.categoryIds[this.selectedCategoryIndex]) return;
+    if (!this.lazy || !payload || this.isFixedSelected() || payload.id !== this.categoryIds[this.selectedCategoryIndex]) return;
     this.categoryChannels = payload.items || [];
     this.loadError = payload.error || '';
     this.selectedIndex = 0; this.channelOffset = 0; this.isLoading = false;
@@ -297,7 +302,11 @@
     this.visibleChannels = [];
     this.selectedIndex = 0; this.channelOffset = 0; this.loadError = '';
     if (this.lazy) {
-      if (this.categories[this.selectedCategoryIndex] === 'Favoritos' && this.categoryIds[this.selectedCategoryIndex] === '') {
+      if (this.categories[this.selectedCategoryIndex] === RECENT && this.categoryIds[this.selectedCategoryIndex] === '') {
+        this.isLoading = false;
+        for (i = 0; i < this.recentChannels.length; i++) list.push(this.recentChannels[i]);
+        this.filterChannels(false);
+      } else if (this.categories[this.selectedCategoryIndex] === 'Favoritos' && this.categoryIds[this.selectedCategoryIndex] === '') {
         this.isLoading = false;
         for (i = 0; i < this.favoriteChannels.length; i++) if (this.isFavorite(this.favoriteChannels[i].id)) list.push(this.favoriteChannels[i]);
         this.filterChannels(false);
@@ -310,6 +319,12 @@
       return;
     }
     var selected = this.categories[this.selectedCategoryIndex];
+    if (selected === RECENT) {
+      for (i = 0; i < this.recentChannels.length; i++) list.push(this.recentChannels[i]);
+      this.filterChannels(false);
+      this.renderGuide();
+      return;
+    }
     var favoriteGroups = selected === 'Favoritos' ? this.favoriteGroupIds() : {};
     for (i = 0; i < this.allChannels.length; i++) {
       var ch = this.allChannels[i];
@@ -346,6 +361,7 @@
       if (this.lazy && this.isLoading) text = 'Carregando canais…';
       else if (this.lazy && this.loadError) text = this.loadError;
       else if (this.channelQuery && total) text = 'Nenhum canal encontrado para "' + this.channelQuery + '" nesta categoria.';
+      else if (this.categories[this.selectedCategoryIndex] === RECENT) text = 'Nenhum canal assistido ainda.';
       else if (this.categories[this.selectedCategoryIndex] === 'Favoritos') text = 'Nenhum favorito ainda. Em um canal, aperte → duas vezes e escolha Adicionar aos favoritos.';
       this.emptyState.textContent = text;
       S.show(this.emptyState, true);
@@ -432,7 +448,7 @@
     if (key === 'options') {
       var current = this.visibleChannels[this.selectedIndex];
       // Canal com arquivo: AZUL abre as opções (favorito + rever programas).
-      if (current && current.archive_days > 0) this.events.emit('optionsRequested', { item: current });
+      if (current && (current.archive_days > 0 || this.isRecentCategory())) this.events.emit('optionsRequested', { item: current });
       else this.toggleFavorite();
       return true;
     }
@@ -480,6 +496,46 @@
       this.filterChannels(true);
       this.renderGuide();
     }
+  };
+
+  /* Categorias fixas no topo. "Últimos assistidos" só aparece com canal salvo. */
+  LiveTVView.prototype.fixedNames = function () {
+    var names = this.lazy ? ['Favoritos'] : ['Todas', 'Favoritos'];
+    if (this.recentChannels && this.recentChannels.length) names.push(RECENT);
+    return names;
+  };
+
+  LiveTVView.prototype.isFixedSelected = function () {
+    var i = this.selectedCategoryIndex;
+    return this.lazy ? this.categoryIds[i] === '' : i < this.fixedCount();
+  };
+
+  LiveTVView.prototype.isRecentCategory = function () {
+    return this.categories[this.selectedCategoryIndex] === RECENT && (!this.lazy || this.categoryIds[this.selectedCategoryIndex] === '');
+  };
+
+  /* Lista nova dos últimos assistidos (volta do player, remoção nas opções).
+   * Se a categoria aparece ou some, refaz a coluna mantendo a categoria aberta. */
+  LiveTVView.prototype.setRecent = function (items) {
+    items = items || [];
+    var had = !!(this.recentChannels && this.recentChannels.length);
+    var fixed = this.allCategories ? this.fixedCount() : 0;
+    this.recentChannels = items;
+    if (!this.allCategories) return;
+    if (had !== (items.length > 0)) {
+      var names = this.fixedNames();
+      var ids = [];
+      for (var i = 0; i < names.length; i++) ids.push('');
+      this.allCategories = names.concat(this.allCategories.slice(fixed));
+      if (this.lazy) {
+        this.allCategoryIds = ids.concat(this.allCategoryIds.slice(fixed));
+        this.lazySignature = String(this.lazySignature || '').replace(/:r$/, '') + (items.length ? ':r' : '');
+      }
+      this.filterCategories(true);
+      if (this.isRecentCategory()) this.applyCategory();
+      return;
+    }
+    if (this.isRecentCategory()) this.applyCategory(); else this.renderGuide();
   };
 
   LiveTVView.prototype.fixedCount = function () {
@@ -620,6 +676,7 @@
     var name = this.categories[ci];
     if (name === 'Todas') return this.lazy ? '' : EP.formatNumber(this.allChannels.length);
     if (name === 'Favoritos') return String(this.favoriteCount());
+    if (name === RECENT && FIXED[name] && ci < this.fixedCount()) return String(this.recentChannels.length);
     if (this.lazy) return '';
     if (!this.countCache || this.countCache.source !== this.allChannels) {
       var map = {};
@@ -668,7 +725,7 @@
     var f = chip(EP.OPTIONS_LABEL, 'blue');
     var heart = EP.icon('heart', 20); heart.className += ' kh-heart' + (fav ? ' fav-on' : '');
     f.item.appendChild(heart);
-    var label = this.favConfirm || (archive ? (fav ? 'Favorito · rever' : 'Favoritar e rever') : fav ? 'Tirar dos favoritos' : 'Favoritar este canal');
+    var label = this.favConfirm || (this.isRecentCategory() ? 'Opções' : archive ? (fav ? 'Favorito · rever' : 'Favoritar e rever') : fav ? 'Tirar dos favoritos' : 'Favoritar este canal');
     el.appendChild(f.text(label));
     if (previewing && !this.favConfirm) { var alt = document.createElement('span'); alt.className = 'kh-alt'; alt.textContent = EP.tr('ou → de novo'); el.appendChild(alt); }
   };
