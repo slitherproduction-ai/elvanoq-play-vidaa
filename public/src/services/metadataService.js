@@ -31,6 +31,20 @@
     return /^https:\/\//.test(candidate) && !/youtube\.com|youtu\.be/.test(candidate) ? candidate : '';
   }
 
+  /* Série sem imagem de fundo: a imagem de um episódio (movie_image costuma ser
+   * um quadro 16:9) deixa o destaque horizontal em vez da capa vertical. */
+  function episodeStill(episodes) {
+    if (!episodes || typeof episodes !== 'object') return '';
+    for (var season in episodes) {
+      if (!Object.prototype.hasOwnProperty.call(episodes, season) || !episodes[season] || !episodes[season].length) continue;
+      for (var i = 0; i < episodes[season].length; i++) {
+        var ep = episodes[season][i], still = ep && ep.info ? firstBackdrop(ep.info.movie_image) : '';
+        if (still) return still;
+      }
+    }
+    return '';
+  }
+
   EP.MetadataService = {
     load: function (item, xtream) {
       if (!item || !xtream) return Promise.resolve({ found: false });
@@ -50,7 +64,7 @@
           vote_average: firstText(info.rating, info.rating_5based && String(info.rating_5based * 2), item.rating),
           genres: genres(info.genre),
           poster: firstText(info.cover_big, info.movie_image, info.cover, item.logo),
-          backdrop: firstBackdrop(info.backdrop_path),
+          backdrop: firstBackdrop(info.backdrop_path) || (item.type === 'series' ? episodeStill(body.episodes) : ''),
           duration: firstText(info.duration, movie.duration, item.duration),
           duration_secs: Number(info.duration_secs) > 0 ? Number(info.duration_secs) : (Number(movie.duration_secs) || Number(item.duration_secs) || 0),
           director: firstText(info.director),
