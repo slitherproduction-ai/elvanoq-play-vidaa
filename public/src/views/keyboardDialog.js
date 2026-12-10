@@ -5,6 +5,12 @@
 (function (EP) {
   'use strict';
 
+  /* Teclado nativo da TV (Tizen): Concluído = 65376 e Cancelar = 65385 chegam
+   * como OK/Voltar. Concluído leva ao próximo campo (ou aos botões) em vez de
+   * abrir o nosso teclado por cima; Cancelar só fecha o teclado, não o diálogo. */
+  var IME_DONE = 65376, IME_CANCEL = 65385;
+  function imeKey(event) { return event ? event.keyCode : 0; }
+
   function KeyboardDialog(stage, opts) {
     var self = this;
     this.opts = opts;
@@ -48,9 +54,9 @@
   KeyboardDialog.prototype.openTvKeyboard = function () {
     var self = this;
     if (this.virtualKeyboard) return;
-    this.virtualKeyboard = new TvKeyboard(this.backdrop.parentNode, this.input, function () {
+    this.virtualKeyboard = new TvKeyboard(this.backdrop.parentNode, this.input, function (done) {
       self.virtualKeyboard = null;
-      self.focus(-1);
+      self.focus(done ? 0 : -1);
     });
   };
 
@@ -71,6 +77,8 @@
   KeyboardDialog.prototype.handleKey = function (key, event) {
     if (this.virtualKeyboard) return this.virtualKeyboard.handleKey(key, event);
     var cancelIndex = this.buttons.length - 1;
+    if (this.focusIndex === -1 && imeKey(event) === IME_DONE) { this.focus(0); return true; }
+    if (this.focusIndex === -1 && imeKey(event) === IME_CANCEL) { try { this.input.blur(); } catch (_) {} return true; }
     if (key === 'back') {
       // Backspace dentro do campo apaga texto; só Voltar do controle (461) fecha.
       if (this.focusIndex === -1 && event && event.keyCode === 8) return false;
@@ -165,9 +173,10 @@
   FormDialog.prototype.openTvKeyboard = function () {
     var self = this;
     if (this.virtualKeyboard || this.focusIndex >= this.inputs.length) return;
-    this.virtualKeyboard = new TvKeyboard(this.backdrop.parentNode, this.inputs[this.focusIndex], function () {
+    this.virtualKeyboard = new TvKeyboard(this.backdrop.parentNode, this.inputs[this.focusIndex], function (done) {
       self.virtualKeyboard = null;
-      self.focus(self.focusIndex);
+      // Concluir vai para o próximo campo (depois do último, para Conectar).
+      self.focus(done ? self.focusIndex + 1 : self.focusIndex);
     });
   };
 
@@ -204,6 +213,8 @@
   FormDialog.prototype.handleKey = function (key, event) {
     if (this.virtualKeyboard) return this.virtualKeyboard.handleKey(key, event);
     var n = this.inputs.length, last = n + this.buttons.length - 1;
+    if (this.focusIndex < n && imeKey(event) === IME_DONE) { this.focus(this.focusIndex + 1); return true; }
+    if (this.focusIndex < n && imeKey(event) === IME_CANCEL) { try { this.inputs[this.focusIndex].blur(); } catch (_) {} return true; }
     if (key === 'back') {
       if (this.focusIndex < n && event && event.keyCode === 8) return false;
       this.choose(this.buttons.length - 1);
