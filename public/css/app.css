@@ -523,6 +523,9 @@ video.sg-video::-webkit-media-controls { display: none !important; }
 .btn.primary.hero-btn { font-weight: 600; border-color: transparent; }
 .btn.hero-btn.focused { background: rgba(238, 242, 248, 0.10); border-color: rgba(238, 242, 248, 0.55); color: #eef2f8; }
 .btn.primary.hero-btn.focused { background: #eef2f8; color: #080b11; border-color: transparent; box-shadow: 0 0 0 4px #080b11, 0 0 0 7px #7fb2ff; }
+/* "Mais" da sinopse cortada (Detalhes). */
+.btn.hero-btn.more-btn { height: 40px; padding: 0 16px; border-radius: 12px; font-size: 19px; font-weight: 600; color: #eef2f8; }
+.btn.hero-btn.more-btn.focused { background: #eef2f8; color: #080b11; border-color: transparent; box-shadow: 0 0 0 4px #080b11, 0 0 0 7px #7fb2ff; }
 .cw-card { position: absolute; }
 .poster.cw-art { border-radius: 14px; }
 .poster.cw-art::after { display: none; }

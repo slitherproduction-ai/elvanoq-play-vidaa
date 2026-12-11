@@ -3,7 +3,14 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    "Notas de críticos e público nos Detalhes de filmes e séries, e \"Mais\" para ler a sinopse inteira.": "Critic and audience ratings on movie and series Details, plus \"More\" to read the full synopsis.",
     'Velocidade': 'Speed',
+    'Críticos': 'Critics',
+    'Público': 'Audience',
+    'Aclamado pela crítica': 'Critically acclaimed',
+    'Mais': 'More',
+    '▲▼ rolar • Voltar fechar': '▲▼ scroll • Back close',
+    'Voltar fechar': 'Back close',
     'Legendas · Desativadas': 'Subtitles · Off',
     'Áudio · {0}': 'Audio · {0}',
     'Legendas · {0}': 'Subtitles · {0}',

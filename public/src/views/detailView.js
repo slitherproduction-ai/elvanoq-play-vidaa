@@ -6,7 +6,8 @@
  *     "Recomendados para você" com capas verticais;
  *   • séries: abas de temporada sublinhadas e episódios em cartões largos
  *     (iguais ao Continuar assistindo), com barra, ✓ assistido e restante.
- * Navegação: ações → temporada → episódios (↑/↓).
+ * Navegação: ações → temporada → episódios (↑/↓). Sinopse cortada: ↑ nas
+ * ações foca "Mais" e OK abre o painel com a sinopse inteira (↑/↓ rola).
  */
 (function (EP) {
   'use strict';
@@ -31,6 +32,12 @@
     this.meta = S.label(root, { x: 81, y: 380, w: 1300, h: 28, size: 22, color: '0xB8C1CEFF' });
     this.genres = S.label(root, { x: 0, y: 0, w: 1, h: 1, visible: false });
     this.overview = S.label(root, { x: 81, y: 422, w: 860, h: 64, size: 22, lineHeight: 32, lines: 2, color: '0xB8C1CEFF' });
+    // "Mais": só aparece quando a sinopse não cabe nas 2 linhas.
+    this.more = S.button(root, { x: 953, y: 446, variant: 'hero-btn more-btn', label: 'Mais', visible: false });
+    this.more.addEventListener('click', function () { self.openSynopsis(); });
+
+    // Notas de críticos e público (filmes e séries; só aparece quando o Portal acha).
+    this.ratings = S.el(root, { x: 81, y: 506, w: 980, h: 66, visible: false, css: 'display:flex;gap:14px;align-items:stretch' });
 
     this.buttons = [];
     var labels = ['Assistir', 'Minha Lista', 'Mais tarde', 'Trailer'];
@@ -63,6 +70,21 @@
     var lower = S.el(root, { x: 61, y: 0, w: 1859, h: 1080, css: 'overflow:hidden;pointer-events:none' });
     this.strip = S.el(lower, { x: 20, y: 564, w: 12000, h: 320, className: 'scroller', css: 'pointer-events:auto' });
     this.episodeHint = S.label(root, { x: 0, y: 0, w: 1, h: 1, visible: false });
+
+    // Painel da sinopse inteira (por cima dos Detalhes).
+    var syn = this.synopsis = S.el(root, { x: 0, y: 0, w: 1920, h: 1080, visible: false, css: 'background:rgba(4,6,10,0.84)' });
+    syn.addEventListener('click', function (e) { if (e.target === syn) self.closeSynopsis(); });
+    var panel = S.el(syn, { x: 360, y: 140, w: 1200, h: 800, css: 'background:#0E1524;border:1.5px solid #22304A;border-radius:24px;box-sizing:border-box' });
+    S.label(panel, { x: 64, y: 52, w: 1072, h: 26, text: 'Sinopse', size: 20, weight: 600, color: '0x8C97A8FF' });
+    this.synTitle = S.label(panel, { x: 64, y: 86, w: 1072, h: 54, size: 40, weight: 700, css: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' });
+    this.synMeta = S.label(panel, { x: 64, y: 146, w: 1072, h: 28, size: 22, color: '0xB8C1CEFF' });
+    S.el(panel, { x: 64, y: 196, w: 1072, h: 1, css: 'background:rgba(238,242,248,0.10)' });
+    this.synView = S.el(panel, { x: 64, y: 220, w: 1072, h: 480, css: 'overflow:hidden' });
+    this.synText = S.el(this.synView, { x: 0, y: 0, w: 1072, css: 'position:absolute;font-size:26px;line-height:40px;color:#D4DBE6;white-space:pre-line' });
+    this.synFadeTop = S.el(panel, { x: 64, y: 220, w: 1072, h: 48, visible: false, css: 'background:linear-gradient(#0E1524,rgba(14,21,36,0));pointer-events:none' });
+    this.synFade = S.el(panel, { x: 64, y: 640, w: 1072, h: 60, visible: false, css: 'background:linear-gradient(rgba(14,21,36,0),#0E1524);pointer-events:none' });
+    this.synHint = S.label(panel, { x: 64, y: 724, w: 1072, h: 28, size: 20, color: '0x8C97A8FF' });
+    this.synScroll = 0;
 
     this.item = null; this.seasons = null; this.episodes = null; this.similar = [];
     this.zone = 'actions'; this.action = 0; this.seasonIndex = 0; this.cardIndex = 0; this.trailerUrl = '';
@@ -114,20 +136,80 @@
     this.status.style.top = (y + 84) + 'px';
   };
 
-  /* Layout por tipo: série sobe o texto (como no canvas) e mostra temporadas. */
+  /* Layout por tipo: série sobe o texto (como no canvas) e mostra temporadas.
+   * Série com notas: o texto sobe mais 64 px e a linha de notas (56 px) fica
+   * entre a sinopse e os botões, sem mexer em botões, abas e episódios. */
   DetailView.prototype.layoutKind = function () {
-    var series = this.isSeries();
-    S.move(this.title, 81, series ? 190 : 300);
-    S.move(this.meta, 81, series ? 254 : 380);
-    S.move(this.overview, 81, series ? 288 : 422);
+    var series = this.isSeries(), lift = series && this.hasRatings ? 64 : 0;
+    S.move(this.title, 81, series ? 190 - lift : 300);
+    S.move(this.meta, 81, series ? 254 - lift : 380);
+    S.move(this.overview, 81, series ? 288 - lift : 422);
+    S.move(this.more, 953, (series ? 288 - lift : 422) + 24);
+    S.move(this.ratings, 81, series ? 300 : 506);
+    this.ratings.style.height = (series ? 56 : 66) + 'px';
     this.title.style.fontSize = (series ? 52 : 55) + 'px';
     this.overview.style.fontSize = (series ? 23 : 22) + 'px';
     S.show(this.info, !series);
     this.layoutButtons();
+    this.refreshMore();
+  };
+
+  /* A sinopse foi cortada? (só dá para medir com os Detalhes na tela) */
+  DetailView.prototype.overviewCut = function () {
+    var o = this.overview;
+    return !!(this.item && S.isVisible(this.root) && o.clientHeight > 0 && o.scrollHeight > o.clientHeight + 2);
+  };
+  DetailView.prototype.refreshMore = function () {
+    var self = this;
+    clearTimeout(this.moreTimer);
+    this.moreTimer = setTimeout(function () {
+      var cut = self.overviewCut();
+      S.show(self.more, cut);
+      if (!cut && self.zone === 'overview') { self.zone = 'actions'; self.updateFocus(); }
+    }, 0);
+  };
+
+  DetailView.prototype.openSynopsis = function () {
+    if (!this.item) return;
+    var d = this.fullInfo || {};
+    this.synTitle.textContent = this.title.textContent;
+    this.synMeta.textContent = this.meta.textContent;
+    this.synText.innerHTML = '';
+    var p = document.createElement('div'); p.textContent = this.overview.textContent; this.synText.appendChild(p);
+    var rows = [['Direção', d.director], ['Elenco', d.cast]];
+    for (var i = 0; i < rows.length; i++) {
+      if (!rows[i][1]) continue;
+      var row = document.createElement('div'), k = document.createElement('div'), v = document.createElement('div');
+      row.style.cssText = 'margin-top:28px';
+      k.style.cssText = 'font-size:20px;line-height:28px;color:#8C97A8;font-weight:600';
+      v.style.cssText = 'font-size:22px;line-height:32px;color:#B8C1CE';
+      k.textContent = rows[i][0]; v.textContent = rows[i][1];
+      row.appendChild(k); row.appendChild(v); this.synText.appendChild(row);
+    }
+    this.zoneBeforeSynopsis = this.zone === 'overview' ? 'overview' : this.zone;
+    this.zone = 'synopsis';
+    S.show(this.synopsis, true);
+    this.scrollSynopsis(-1e9);
+    this.updateFocus();
+  };
+  DetailView.prototype.closeSynopsis = function () {
+    S.show(this.synopsis, false);
+    this.zone = this.zoneBeforeSynopsis || 'actions';
+    if (this.zone === 'overview' && !S.isVisible(this.more)) this.zone = 'actions';
+    this.updateFocus();
+  };
+  /* Rola 3 linhas por toque; o aviso de baixo diz se ainda tem texto. */
+  DetailView.prototype.scrollSynopsis = function (delta) {
+    var max = Math.max(0, this.synText.offsetHeight - this.synView.clientHeight);
+    this.synScroll = Math.max(0, Math.min(max, this.synScroll + delta));
+    this.synText.style.top = (-this.synScroll) + 'px';
+    S.show(this.synFade, this.synScroll < max);
+    S.show(this.synFadeTop, this.synScroll > 0);
+    this.synHint.textContent = max > 0 ? '▲▼ rolar • Voltar fechar' : 'Voltar fechar';
   };
 
   DetailView.prototype.isVisible = function () { return S.isVisible(this.root); };
-  DetailView.prototype.show = function (visible) { S.show(this.root, visible); };
+  DetailView.prototype.show = function (visible) { S.show(this.root, visible); if (visible) this.refreshMore(); };
   DetailView.prototype.isSeries = function () { return this.item && this.item.type === 'series'; };
 
   DetailView.prototype.setItem = function (item, similar) {
@@ -140,6 +222,8 @@
     this.title.textContent = EP.displayTitle(item.title);
     this.meta.textContent = [item.year, item.category].filter(function (x) { return !!x; }).join(' · ');
     this.infoRows[0].value.textContent = '—'; this.infoRows[1].value.textContent = '—'; this.infoRows[2].value.textContent = '—';
+    this.setRatings(null);
+    this.fullInfo = null; S.show(this.synopsis, false);
     this.genres.textContent = '';
     this.overview.textContent = item.plot || 'Informações complementares, elenco, trailer e recomendações serão exibidos quando os metadados estiverem disponíveis.';
     this.setArt(item.backdrop || '', item.logo || '');
@@ -192,7 +276,7 @@
       }
       return;
     }
-    var d = metadata.item, parts = [];
+    var d = this.fullInfo = metadata.item, parts = [];
     if (d.overview) this.overview.textContent = d.overview;
     // Canvas: "2010 · Fantasia · 15 min · ★ 7,4".
     if (d.release_date) parts.push(String(d.release_date).slice(0, 4));
@@ -227,6 +311,49 @@
     this.layoutKind();
     this.renderLower();
     this.updateFocus();
+  };
+
+  // Ícones próprios (não são marcas de terceiros): medalha, pessoas e estrela.
+  var ICON_CRITICS = '<path d="M12 3a6 6 0 1 0 0 12a6 6 0 1 0 0-12z"/><path d="M9.5 9.2l1.7 1.7 3.4-3.4"/><path d="M8.5 14.2L7 21l5-2.6 5 2.6-1.5-6.8"/>';
+  var ICON_AUDIENCE = '<path d="M9 4.8a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z"/><path d="M16.5 6.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2z"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M15 14.2c3.2-.4 6 1.4 6 4.8"/>';
+  var ICON_ACCLAIMED = '<path d="M12 3.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.9l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/><path d="M3 21c2.6-1 5.6-1.4 9-1.4s6.4.4 9 1.4"/>';
+  function ratingIcon(paths, color, size) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', color); svg.setAttribute('stroke-width', '1.7');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = paths;
+    return svg;
+  }
+  function ratingChip(iconPaths, good, value, label) {
+    var chip = document.createElement('div'), col = document.createElement('div'), big = document.createElement('div'), small = document.createElement('div');
+    chip.style.cssText = 'display:flex;align-items:center;gap:12px;padding:0 22px 0 16px;border-radius:14px;background:#0E1524;border:1.5px solid #22304A';
+    chip.appendChild(ratingIcon(iconPaths, good ? '#3DDC97' : '#FF7A6B', 36));
+    col.style.cssText = 'display:flex;flex-direction:column;justify-content:center';
+    big.style.cssText = 'font-size:28px;font-weight:700;line-height:32px;color:#EEF2F8';
+    small.style.cssText = 'font-size:17px;line-height:20px;color:#8C97A8';
+    big.textContent = value; small.textContent = label;
+    col.appendChild(big); col.appendChild(small); chip.appendChild(col);
+    return chip;
+  }
+  // r = {found, critics: 0-100|null, audience: 0-10|null, acclaimed}
+  DetailView.prototype.setRatings = function (r) {
+    var box = this.ratings;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var show = !!(r && r.found && (r.critics != null || r.audience != null));
+    if (show) {
+      if (r.critics != null) box.appendChild(ratingChip(ICON_CRITICS, r.critics >= 60, r.critics + '%', 'Críticos'));
+      if (r.audience != null) box.appendChild(ratingChip(ICON_AUDIENCE, r.audience >= 6, String(r.audience.toFixed ? r.audience.toFixed(1) : r.audience).replace('.', ','), 'Público'));
+      if (r.acclaimed) {
+        var badge = document.createElement('div'), t = document.createElement('span');
+        badge.style.cssText = 'display:flex;align-items:center;gap:10px;padding:0 20px;border-radius:14px;background:#10301F;color:#7DF0B8;font-size:19px;font-weight:600';
+        badge.appendChild(ratingIcon(ICON_ACCLAIMED, '#7DF0B8', 26));
+        t.textContent = 'Aclamado pela crítica'; badge.appendChild(t);
+        box.appendChild(badge);
+      }
+    }
+    S.show(box, show);
+    if (this.hasRatings !== show) { this.hasRatings = show; if (this.isSeries()) this.layoutKind(); }
   };
 
   DetailView.prototype.renderLower = function () {
@@ -336,6 +463,7 @@
 
   DetailView.prototype.updateFocus = function () {
     for (var i = 0; i < this.buttons.length; i++) S.focus(this.buttons[i], this.zone === 'actions' && i === this.action);
+    S.focus(this.more, this.zone === 'overview');
     for (var t = 0; this.tabs && t < this.tabs.length; t++) this.tabs[t].style.background = this.zone === 'seasons' && t === this.seasonIndex ? 'rgba(238,242,248,0.10)' : 'transparent';
     for (i = 0; i < (this.cards || []).length; i++) S.focus(this.cards[i], this.zone === 'episodes' && i === this.cardIndex);
     var stride = this.seasons ? CARD_W + CARD_GAP : REC_W + REC_GAP, visible = this.seasons ? CARDS : 10;
@@ -347,6 +475,17 @@
   DetailView.prototype.maxAction = function () { return this.trailerUrl ? 3 : 2; };
 
   DetailView.prototype.handleKey = function (key) {
+    if (this.zone === 'synopsis') {
+      if (key === 'back' || key === 'OK') { this.closeSynopsis(); return true; }
+      if (key === 'down') this.scrollSynopsis(120);
+      if (key === 'up') this.scrollSynopsis(-120);
+      return true;
+    }
+    if (this.zone === 'overview') {
+      if (key === 'OK') { this.openSynopsis(); return true; }
+      if (key === 'down' || key === 'back') { this.zone = 'actions'; this.updateFocus(); return true; }
+      return true;
+    }
     if (key === 'back') {
       if (this.zone !== 'actions') { this.zone = 'actions'; this.updateFocus(); return true; }
       this.events.emit('closeRequested'); return true;
@@ -356,6 +495,7 @@
       if (key === 'right' && this.action < this.maxAction()) { this.action++; this.updateFocus(); return true; }
       if (key === 'left' && this.action > 0) { this.action--; this.updateFocus(); return true; }
       if (key === 'down') { if (this.seasons) this.zone = 'seasons'; else if (hasCards) this.zone = 'episodes'; this.updateFocus(); return true; }
+      if (key === 'up' && S.isVisible(this.more)) { this.zone = 'overview'; this.updateFocus(); return true; }
       if (key === 'OK') { this.runAction(); return true; }
       return true;
     }
