@@ -1,3 +1,14 @@
+# 1.2.18 — 11/12/2026
+
+Notas de críticos e público e sinopse inteira nos Detalhes, iguais à Samsung MSX 1.2.19 (onde foram testadas).
+
+- **Notas**: abaixo da sinopse, **Críticos** (porcentagem) e **Público** (nota de 0 a 10), com ícones próprios, verde quando boa e vermelho quando fraca, e o selo **Aclamado pela crítica** quando críticos ≥ 90% e público ≥ 7,5 ou Metascore ≥ 75. Filmes e séries (séries quase sempre só com a nota do Público). Sem nota ou sem resposta, a linha não aparece.
+- Na série, a linha fica entre a sinopse e os botões; título, informações e sinopse sobem 64 px só quando há nota.
+- `src/services/ratingsService.js`: a TV pede ao Portal (função `title-ratings`) só o que identifica o título (ID do TMDB/IMDb da lista, ou título e ano; `media_type: 'tv'` nas séries). Nunca vai usuário, senha, servidor nem endereço do vídeo.
+- **Sinopse inteira**: quando a sinopse não cabe nas 2 linhas, aparece **Mais**. ↑ nos botões foca o **Mais**; OK abre um painel com título, ano, gênero, a sinopse inteira, Direção e Elenco. ↑/↓ rolam; Voltar ou OK fecham e devolvem o foco.
+- Testes novos: `tests/ratings.test.cjs` e `tests/synopsis.test.cjs`.
+- Novidade no Sobre (VIDAA).
+
 # Changelog — ELVANOQ Play VIDAA
 
 ## 1.2.17 — 08/12/2026

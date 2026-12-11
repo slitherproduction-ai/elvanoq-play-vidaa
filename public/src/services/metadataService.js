@@ -70,6 +70,10 @@
           director: firstText(info.director),
           cast: firstText(info.cast, info.actors),
           trailer_url: httpsTrailer(info),
+          // Para as notas de críticos e público (só identificam o título).
+          tmdb_id: firstText(info.tmdb_id, info.tmdb, movie.tmdb_id),
+          imdb_id: firstText(info.imdb_id, movie.imdb_id),
+          original_title: firstText(info.o_name, info.original_name, info.original_title),
           seasons: []
         };
         if (item.type === 'series') details.seasons = rules.xtreamSeasons(xtream.host, xtream.username, xtream.password, body);

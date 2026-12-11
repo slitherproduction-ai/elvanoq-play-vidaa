@@ -433,6 +433,7 @@
 
   /* ---------- Sobre ---------- */
   var NEWS = [
+    'Notas de críticos e público nos Detalhes de filmes e séries, e "Mais" para ler a sinopse inteira.',
     'TV ao Vivo mais leve: rolar a lista e trocar de categoria não engasgam mais em listas grandes.',
     'Player ao vivo: OK em Fonte abre a lista de qualidades, e o foco continua no botão depois da troca.',
     'Abra também pelo Media Station X: digite vidaa.elvanoqplay.app no MSX da sua TV VIDAA, igual à LG e à Samsung.',

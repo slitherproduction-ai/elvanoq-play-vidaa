@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var EP = root.EP = root.EP || {};
-  EP.VERSION = '1.2.17';
+  EP.VERSION = '1.2.18';
   EP.BUILD = 'msx';
 
   /* Capas do TMDB no tamanho em que aparecem (Roku 1.1.1): menos download,

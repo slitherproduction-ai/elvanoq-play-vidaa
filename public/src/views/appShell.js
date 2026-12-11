@@ -660,6 +660,12 @@
     if (!item) return;
     EP.MetadataService.load(item, this.xtream).then(function (metadata) {
       if (token === self.metadataToken && d.item === item) d.setMetadata(metadata);
+      // Notas de críticos e público (filmes e séries), sem atrasar os Detalhes.
+      if ((item.type === 'movies' || item.type === 'series') && EP.RatingsService) {
+        EP.RatingsService.load(metadata && metadata.found ? metadata.item : null, item).then(function (r) {
+          if (token === self.metadataToken && d.item === item) d.setRatings(r);
+        });
+      }
     });
   };
 
