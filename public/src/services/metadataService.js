@@ -45,9 +45,45 @@
     return '';
   }
 
+  /* Pedido compartilhado (Android 2.17.99): o destaque da Início e os
+   * Detalhes usam a mesma resposta — abrindo pelo destaque, sinopse, fundo e
+   * episódios já estão prontos. Um pedido por título enquanto o app está
+   * aberto (só em memória). Séries trazem todos os episódios (respostas
+   * grandes): só as 2 últimas ficam guardadas. Falha não fica guardada. */
+  var MOVIES_KEEP = 20, SERIES_KEEP = 2;
+  var cache = { movies: [], series: [] };
+
+  function cacheKey(item, xtream) {
+    var id = item.type === 'series' ? item.series_id : item.stream_id;
+    return xtream.host + '|' + xtream.username + '|' + id;
+  }
+  function cached(list, key) {
+    for (var i = 0; i < list.length; i++) if (list[i].key === key) return list[i];
+    return null;
+  }
+  function forget(list, entry) {
+    for (var i = 0; i < list.length; i++) if (list[i] === entry) { list.splice(i, 1); return; }
+  }
+
   EP.MetadataService = {
     load: function (item, xtream) {
       if (!item || !xtream) return Promise.resolve({ found: false });
+      var kind = item.type === 'series' ? 'series' : item.type === 'movies' ? 'movies' : '';
+      if (!kind || (kind === 'series' ? item.series_id : item.stream_id) == null) return this.fetch(item, xtream);
+      var list = cache[kind], key = cacheKey(item, xtream), hit = cached(list, key);
+      if (hit) return hit.promise;
+      var entry = { key: key, promise: null };
+      entry.promise = this.fetch(item, xtream).then(function (result) {
+        if (!result || !result.found) forget(list, entry);
+        return result;
+      });
+      list.push(entry);
+      if (list.length > (kind === 'series' ? SERIES_KEEP : MOVIES_KEEP)) list.shift();
+      return entry.promise;
+    },
+    /* Outra lista ou nova entrada: os detalhes são pedidos de novo. */
+    clear: function () { cache.movies = []; cache.series = []; },
+    fetch: function (item, xtream) {
       var rules = EP.PlaylistRules, url;
       if (item.type === 'movies' && item.stream_id != null) url = rules.buildXtreamApiUrl(xtream.host, xtream.username, xtream.password, 'get_vod_info', { vod_id: item.stream_id });
       else if (item.type === 'series' && item.series_id != null) url = rules.buildXtreamApiUrl(xtream.host, xtream.username, xtream.password, 'get_series_info', { series_id: item.series_id });

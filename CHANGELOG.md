@@ -1,3 +1,11 @@
+# 1.2.19 — 12/12/2026
+
+Detalhes pelo destaque na hora, igual à Samsung MSX 1.2.20 (testada) e ao Android 2.17.99.
+
+- **Pedido compartilhado** (`metadataService.js`): o destaque da Início e os Detalhes usam a mesma resposta do servidor (`get_vod_info` / `get_series_info`), inclusive se ainda estiver chegando. Abrindo pelo destaque, sinopse, fundo, direção, elenco e episódios aparecem na hora, e reabrir um título visto há pouco não pede de novo. Só em memória; até 20 filmes e só as 2 últimas séries; falha não fica guardada; outra lista limpa o que estava guardado.
+- **Menos memória no destaque** (`homeView.js`): o item da lista guarda só ano, nota e gêneros (antes, a resposta inteira com todos os episódios da série).
+- Teste novo: `tests/metadata-shared.test.cjs`.
+
 # 1.2.18 — 11/12/2026
 
 Notas de críticos e público e sinopse inteira nos Detalhes, iguais à Samsung MSX 1.2.19 (onde foram testadas).

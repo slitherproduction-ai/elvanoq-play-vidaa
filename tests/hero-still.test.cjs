@@ -12,6 +12,7 @@ const xt = { host: 'http://srv.example:8080', username: 'u', password: 'p' };
   let r = await EP.MetadataService.load({ type: 'series', series_id: 7, title: 'S' }, xt);
   assert.equal(r.item.backdrop, 'https://img.example/still.jpg', 'sem fundo: imagem do episódio');
   body.info.backdrop_path = ['https://img.example/fundo.jpg'];
+  EP.MetadataService.clear();
   r = await EP.MetadataService.load({ type: 'series', series_id: 7, title: 'S' }, xt);
   assert.equal(r.item.backdrop, 'https://img.example/fundo.jpg', 'com fundo: usa o da série');
   body = { info: { name: 'F', movie_image: 'https://img.example/capa.jpg' }, movie_data: {} };

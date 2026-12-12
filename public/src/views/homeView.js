@@ -237,7 +237,10 @@
         if (!meta || !meta.found) return;
         if (meta.item.overview && !item.plot) item.plot = meta.item.overview;
         if (meta.item.backdrop) item.backdrop = meta.item.backdrop;
-        item._meta = meta.item;
+        // Só o que o destaque mostra: as temporadas da série (episódios) não
+        // ficam presas ao item da lista — o pedido compartilhado guarda a
+        // resposta inteira para os Detalhes, com limite.
+        item._meta = { release_date: meta.item.release_date, vote_average: meta.item.vote_average, genres: meta.item.genres };
         if (self.heroItem === item) {
           self.heroDescription.textContent = item.plot || self.heroDescription.textContent;
           self.renderHeroMeta(item, meta.item);

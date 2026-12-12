@@ -433,6 +433,7 @@
 
   /* ---------- Sobre ---------- */
   var NEWS = [
+    'Detalhes abertos pelo destaque da Início aparecem na hora: aproveitam o que o destaque já carregou, inclusive os episódios da série.',
     'Notas de críticos e público nos Detalhes de filmes e séries, e "Mais" para ler a sinopse inteira.',
     'TV ao Vivo mais leve: rolar a lista e trocar de categoria não engasgam mais em listas grandes.',
     'Player ao vivo: OK em Fonte abre a lista de qualidades, e o foco continua no botão depois da troca.',

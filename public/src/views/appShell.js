@@ -439,6 +439,7 @@
     this.catalog = result.channels;
     this.categories = result.categories;
     this.xtream = result.xtream || null;
+    if (EP.MetadataService.clear) EP.MetadataService.clear();
     this.lazy = !!result.lazy;
     this.liveCategories = result.liveCategories || [];
     this.movieCategories = result.movieCategories || [];
