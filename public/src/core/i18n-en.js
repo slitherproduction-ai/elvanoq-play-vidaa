@@ -3,6 +3,7 @@
 (function (EP) {
   'use strict';
   EP.I18N_EN = {
+    'Detalhes abertos pelo destaque da Início aparecem na hora: aproveitam o que o destaque já carregou, inclusive os episódios da série.': 'Details opened from the Home highlight appear instantly: they reuse what the highlight already loaded, including the series episodes.',
     "Notas de críticos e público nos Detalhes de filmes e séries, e \"Mais\" para ler a sinopse inteira.": "Critic and audience ratings on movie and series Details, plus \"More\" to read the full synopsis.",
     'Velocidade': 'Speed',
     'Críticos': 'Critics',
